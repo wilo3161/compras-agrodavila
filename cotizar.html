@@ -243,11 +243,19 @@ ul.items li .det{font-size:12px;color:var(--t2)}
   }
 
   function puntaje(p, it) {
-    if (!it.categoria || !(p.categorias || []).includes(it.categoria)) return -1;  // nunca a quien no vende esa categoría
+    let s = 0;
+    if (p.familias && window.AgdFamilias) {
+      const fam = AgdFamilias.familiaDe(it.producto, it.categoria);
+      const info = p.familias[fam];
+      if (AgdFamilias.NO_SE_COTIZA_POR_LISTA.includes(fam) || !info || info[0] === "web") return -1;
+      s = info[0] === "fuerte" ? 10 : (info[0] === "si" ? 8 : (info[0] === "dicho" ? 7 : 0));
+    } else {
+      if (!it.categoria || !(p.categorias || []).includes(it.categoria)) return -1;  // nunca a quien no vende esa categoría
+      s = 10 - (p.categorias.indexOf(it.categoria) * 1.5);
+    }
     if (it.ya.some((n) => mismoProv(n, p.nombre))) return -1;                     // ya cotizó o ya se le pidió
     const _v = (S.eval || {})[norm(p.nombre).replace(/ /g, "_").slice(0, 80)];
     if (_v && _v.veredicto === "no_usar") return -1;                              // Wilo lo marcó «No usar» en la evaluación
-    let s = 10 - (p.categorias.indexOf(it.categoria) * 1.5);
     const tok = new Set(norm(it.producto).split(" ").filter((t) => t.length > 3));
     const prods = (p.productos || []).map(norm).join(" ");
     for (const t of tok) if (prods.includes(t)) s += 4;
@@ -313,10 +321,13 @@ ul.items li .det{font-size:12px;color:var(--t2)}
     const p = t.prov;
     const wa = p && (p.telefono || p.chat);
     const urg = t.items.some((i) => i.urgente);
+    const famsProv = p && p.familias && window.AgdFamilias
+      ? Object.keys(p.familias).map((f) => AgdFamilias.NOMBRE[f] || f).slice(0, 4)
+      : (p ? (p.categorias || []).slice(0, 3) : []);
     const cabeza = p
       ? `<h2>${esc(p.nombre)}${urg ? `<span class="etq">URGENTE</span>` : ""}${p.zona ? `<span class="etq zona">${esc(p.zona)}</span>` : ""}</h2>
          <div class="contacto ${wa ? "ok" : "mal"}">${wa ? `${I("check")} WhatsApp: ${esc(p.telefono || p.chat)}` : `${I("alerta")} Sin WhatsApp: escribe el número al enviar`}</div>
-         <div class="vende"><b>Vende:</b> ${esc((p.categorias || []).slice(0, 3).join(" · "))}${(p.tipicos || []).length ? `<br><b>Le compramos:</b> ${esc(p.tipicos.slice(0, 5).join(", "))}` : ""}</div>`
+         <div class="vende"><b>Vende:</b> ${esc(famsProv.join(" · "))}${(p.tipicos || []).length ? `<br><b>Le compramos:</b> ${esc(p.tipicos.slice(0, 5).join(", "))}` : ""}</div>`
       : `<h2>Sin proveedor sugerido</h2><div class="aviso">Estos productos no tienen categoría o ningún proveedor del catálogo la vende. Elige uno con «Cambiar proveedor».</div>`;
     const items = t.items.map((i) => `
       <li data-linea="${esc(i.linea)}">
@@ -510,32 +521,52 @@ ul.items li .det{font-size:12px;color:var(--t2)}
     });
   }
 
+  function familiasItems(items) {
+    if (!window.AgdFamilias) return [...new Set(items.map((i) => i.categoria).filter(Boolean))];
+    return [...new Set(items.map((i) => AgdFamilias.familiaDe(i.producto, i.categoria)).filter(Boolean))];
+  }
+  function nombresFamilias(fams) {
+    if (!window.AgdFamilias) return fams;
+    return fams.map((f) => AgdFamilias.NOMBRE[f] || f);
+  }
   function abrirCambiar(tid) {
     const t = tarjeta(tid);
     S.cambiando = t;
-    const cats = [...new Set(t.items.map((i) => i.categoria).filter(Boolean))];
-    $("#prov-ayuda").textContent = cats.length ? `Estos productos son de: ${cats.join(", ")}. Arriba salen los que venden eso.` : "Elige el proveedor.";
+    const nams = nombresFamilias(familiasItems(t.items));
+    $("#prov-ayuda").textContent = nams.length ? `Estos productos son de: ${nams.join(", ")}. Arriba salen los que venden eso.` : "Elige el proveedor.";
     $("#prov-buscar").value = "";
     listarProv("");
     $("#capa-prov").classList.add("ver");
     setTimeout(() => $("#prov-buscar").focus(), 50);
   }
   function listarProv(q) {
-    const t = S.cambiando; const cats = new Set(t.items.map((i) => i.categoria));
+    const t = S.cambiando;
+    const fams = new Set(familiasItems(t.items));
+    const cats = new Set(t.items.map((i) => i.categoria));
     const qq = norm(q);
     const lista = S.catalogo
-      .map((p) => ({ p, vende: (p.categorias || []).filter((c) => cats.has(c)).length }))
+      .map((p) => ({
+        p,
+        vende: (p.familias && window.AgdFamilias)
+          ? [...fams].filter((f) => p.familias[f]).length
+          : (p.categorias || []).filter((c) => cats.has(c)).length
+      }))
       .filter(({ p }) => !qq || norm(p.nombre).includes(qq) || (p.productos || []).some((x) => norm(x).includes(qq)))
       .sort((a, b) => b.vende - a.vende || a.p.nombre.localeCompare(b.p.nombre)).slice(0, 40);
-    $("#prov-lista").innerHTML = lista.map(({ p, vende }, n) => `<button type="button" data-n="${n}">
+    $("#prov-lista").innerHTML = lista.map(({ p, vende }, n) => {
+      const famsP = (p.familias && window.AgdFamilias)
+        ? Object.keys(p.familias).map((f) => AgdFamilias.NOMBRE[f] || f).slice(0, 3)
+        : (p.categorias || []).slice(0, 3);
+      return `<button type="button" data-n="${n}">
       <b>${esc(p.nombre)}</b> ${vende ? "" : `<span class="etq">no vende esto</span>`}
-      <small>${esc((p.categorias || []).slice(0, 3).join(" · "))} · ${esc(p.zona || "")} · ${p.telefono || p.chat ? "con WhatsApp" : "sin WhatsApp"}</small></button>`).join("") || `<div class="sub">Sin resultados.</div>`;
+      <small>${esc(famsP.join(" · "))} · ${esc(p.zona || "")} · ${p.telefono || p.chat ? "con WhatsApp" : "sin WhatsApp"}</small></button>`;
+    }).join("") || `<div class="sub">Sin resultados.</div>`;
     $("#prov-lista").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => elegirProv(lista[+b.dataset.n])));
   }
   function elegirProv({ p, vende }) {
     const t = S.cambiando;
-    const cats = [...new Set(t.items.map((i) => i.categoria).filter(Boolean))];
-    if (!vende && cats.length && !confirm(`${p.nombre} no vende ${cats.join(", ")}.\n¿Seguro que quieres pedirle a este proveedor?`)) return;
+    const nams = nombresFamilias(familiasItems(t.items));
+    if (!vende && nams.length && !confirm(`${p.nombre} no vende ${nams.join(", ")}.\n¿Seguro que quieres pedirle a este proveedor?`)) return;
     const previo = (S.ajustes[t.id] || {}).prov;
     S.ajustes[t.id] = Object.assign(S.ajustes[t.id] || {}, { prov: p });
     cerrar(); pintar();
@@ -608,6 +639,7 @@ ul.items li .det{font-size:12px;color:var(--t2)}
   cargar();
 })();
 </script>
+<script src="familias.js"></script>
 <script src="cotizar_todo.js"></script>
 </body>
 </html>

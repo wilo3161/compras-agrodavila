@@ -1,6 +1,5 @@
-/* Cotizar todo lo pendiente — solicitudes consolidadas por tipo de producto y zona.
- * NOTA: Las reglas de agrupado (COSTA, FAMILIAS, CORRIGE, LIMPIA_NOMBRE, zona, familiaDe, agrupar)
- * deben coincidir exactamente con core/agente_compras/pdf_consolidado.py.
+/* Cotizar todo lo pendiente — solicitudes consolidadas por grupo de envío y zona.
+ * La fuente única de familias y grupos es app_movil/familias.py (expuesta en window.AgdFamilias).
  */
 (function () {
   "use strict";
@@ -9,38 +8,8 @@
 
   const COSTA = ["puerto cayo", "el carmen"];
   const ORDEN_FINCAS = ["Eliana", "Otoburo", "Coñaqui", "Andrés López", "Puerto Cayo", "El Carmen"];
-  const FAMILIAS = [
-    ["Agroquímicos y fertilizantes", [
-      "Fungicidas y bactericidas", "Insecticidas, acaricidas y molusquicidas", "Herbicidas",
-      "Control biológico", "Coadyuvantes y correctores de agua/pH",
-      "Bioestimulantes y reguladores de crecimiento", "Fertilizantes", "Material agrícola"
-    ]],
-    ["Repuestos, riego, fumigación y EPP", [
-      "Repuestos de maquinaria", "Maquinaria y equipos motorizados",
-      "Lubricantes, combustibles y fluidos", "Riego e hidráulica",
-      "Equipos de fumigación y aplicación", "EPP y seguridad"
-    ]],
-    ["Ferretería y herramientas", [
-      "Herramientas", "Ferretería y fijación", "Construcción, acabados y plomería",
-      "Material eléctrico e iluminación", "Desinfección y limpieza"
-    ]]
-  ];
-  const NO_SE_COTIZA_POR_LISTA = new Set(["Servicios tecnicos", "Servicios técnicos"]);
-  const CORRIGE = [
-    [/\bVALVULA\b|\bLLAVE DE PASO\b|\bTUBO\b|\bCONECTOR\b(?!.*\b(MODEM|UTP|RJ45)\b)/, "Riego e hidráulica"],
-    [/\b(MODEM|UTP|RJ45)\b/, "Material eléctrico e iluminación"],
-    [/PREFILTRO|EMPAQUE|CORDON DE ARRANQUE|TAPA COMPLETA DE ARRANQUE|MANOMETRO/, "Repuestos de maquinaria"],
-    [/\bUNION\b|\bACOPLE\b|\bBOQUILLA\b|\bMANGUERA\b|\bLANZA\b|\bFUMIGADORA\b/, "Equipos de fumigación y aplicación"]
-  ];
   const LIMPIA_NOMBRE = [[/\s+FINCA\s*$/i, ""]];
-
-  const RUBROS_FAMILIA = {
-    "agroquimicos": "Agroquímicos y fertilizantes",
-    "fertilizantes y nutricion": "Agroquímicos y fertilizantes",
-    "maquinaria, repuestos y lubricantes": "Repuestos, riego, fumigación y EPP",
-    "riego y bombas": "Repuestos, riego, fumigación y EPP",
-    "material y herramientas": "Ferretería y herramientas"
-  };
+  const ORDEN_NIVEL = { fuerte: 0, si: 1, dicho: 2, web: 3 };
 
   function plano(t) {
     return String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/\s+/g, " ").trim();
@@ -52,15 +21,7 @@
   }
 
   function familiaDe(categoria, producto) {
-    let cat = String(categoria || "");
-    const p = plano(producto);
-    for (const [patron, nuevaCat] of CORRIGE) {
-      if (patron.test(p)) cat = nuevaCat;
-    }
-    for (const [fam, cats] of FAMILIAS) {
-      if (cats.includes(cat)) return fam;
-    }
-    return NO_SE_COTIZA_POR_LISTA.has(cat) ? "" : "Ferretería y herramientas";
+    return window.AgdFamilias ? window.AgdFamilias.familiaDe(producto, categoria) : "";
   }
 
   function num(x) {
@@ -69,7 +30,23 @@
     return v.toFixed(2).replace(".", ",");
   }
 
+  function sinClasificarDe(filas, conCotizacion, cots) {
+    const vistos = new Set();
+    for (const f of filas || []) {
+      if ((f.estado || "") !== "aprobado_campo") continue;
+      const lin = String(f.linea || f["Línea"] || "");
+      const nCot = Number(f.n_cot || 0) || ((cots && cots[lin]) ? cots[lin].length : 0);
+      if (!conCotizacion && nCot > 0) continue;
+      const prod = String(f.producto || "");
+      const fam = window.AgdFamilias ? window.AgdFamilias.familiaDe(prod, String(f.categoria || "")) : "";
+      if (fam === "sin_clasificar" && prod.trim()) vistos.add(prod.trim());
+    }
+    return Array.from(vistos);
+  }
+
   function agrupar(filas, conCotizacion, cots) {
+    const Agd = window.AgdFamilias;
+    const omitir = new Set((Agd && Agd.NO_SE_COTIZA_POR_LISTA) || ["servicios", "sin_clasificar"]);
     const grupos = new Map();
     for (const f of filas || []) {
       const est = f.estado || "";
@@ -79,18 +56,20 @@
       if (!conCotizacion && nCot > 0) continue;
       const prod = String(f.producto || "");
       const cat = String(f.categoria || "");
-      const fam = familiaDe(cat, prod);
-      if (!fam) continue;
+      const fam = Agd ? Agd.familiaDe(prod, cat) : "";
+      if (!fam || omitir.has(fam)) continue;
+      const grupo = Agd ? Agd.grupoDe(fam) : fam;
+      if (!grupo) continue;
       const zon = zona(f.finca || "");
-      const clave = `${fam}|||${zon}`;
-      if (!grupos.has(clave)) grupos.set(clave, { familia: fam, zona: zon, itemsMap: new Map() });
+      const clave = `${grupo}|||${zon}`;
+      if (!grupos.has(clave)) grupos.set(clave, { familia: grupo, zona: zon, itemsMap: new Map() });
       const g = grupos.get(clave);
       const unid = String(f.unidad || "").trim().toUpperCase();
       const k = `${plano(prod)}|${plano(unid)}`;
       if (!g.itemsMap.has(k)) {
         let nombre = prod.trim();
         for (const [pat, cam] of LIMPIA_NOMBRE) nombre = nombre.replace(pat, cam);
-        g.itemsMap.set(k, { producto: nombre, unidad: unid, total: 0, fincas: {}, lineas: [] });
+        g.itemsMap.set(k, { producto: nombre, unidad: unid, familia: fam, total: 0, fincas: {}, lineas: [] });
       }
       const it = g.itemsMap.get(k);
       const cant = Number(f.cantidad || 0);
@@ -100,8 +79,17 @@
       it.lineas.push(lin);
     }
     const lista = [];
-    for (const g of grupos.values()) {
-      const todos = Array.from(g.itemsMap.values());
+    const ordenGrupos = ((Agd && Agd.GRUPOS) || []).map((g) => g[0]);   // GRUPOS viene como [nombre, familias]
+    const gruposOrdenados = Array.from(grupos.values()).sort((a, b) => {
+      const ia = ordenGrupos.indexOf(a.familia);
+      const ib = ordenGrupos.indexOf(b.familia);
+      const da = (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
+      if (da !== 0) return da;
+      if (a.zona === b.zona) return 0;
+      return a.zona === "Sierra" ? -1 : 1;
+    });
+    for (const g of gruposOrdenados) {
+      const todos = Array.from(g.itemsMap.values()).sort((a, b) => a.familia.localeCompare(b.familia) || a.producto.localeCompare(b.producto));
       const fincas = Array.from(new Set(todos.flatMap((i) => Object.keys(i.fincas)))).sort(
         (a, b) => (ORDEN_FINCAS.includes(a) ? ORDEN_FINCAS.indexOf(a) : 99) - (ORDEN_FINCAS.includes(b) ? ORDEN_FINCAS.indexOf(b) : 99)
       );
@@ -140,19 +128,42 @@
     return p.zona || "";
   }
 
-  function sugeridosPara(familia, zon, catalogo) {
-    return (catalogo || [])
-      .filter((p) => {
-        if (p.no_usar || p.descartado) return false;
-        const chat = p.chat || p.chat_whatsapp || p.telefono || "";
-        if (!chat) return false;
-        const rub = plano(p.rubro || "").toLowerCase();
-        const fam = RUBROS_FAMILIA[rub] || "";
-        if (fam !== familia) return false;
-        const zp = zonaProveedor(p);
-        return zp === zon || zp === "Nacional";
-      })
-      .sort((a, b) => Number(b.respuestas || b.tasa_respuesta || 0) - Number(a.respuestas || a.tasa_respuesta || 0));
+  function sugeridosPara(tarjeta, catalogo) {
+    const Agd = window.AgdFamilias;
+    const out = [];
+    for (const p of catalogo || []) {
+      if (p.no_usar || p.descartado) continue;
+      const tieneWa = !!(p.chat || p.chat_whatsapp || p.telefono);
+      const tieneCorreo = p.canal === "correo" && !!p.correo;
+      if (!tieneWa && !tieneCorreo) continue;
+      const zp = zonaProveedor(p);
+      if (zp !== tarjeta.zona && zp !== "Nacional") continue;
+      const items = (tarjeta.items || []).filter((it) => Agd && Agd.vende(p, it.familia));
+      if (!items.length) continue;
+      let mejor = "web";
+      let mejorOrd = 99;
+      for (const it of items) {
+        const info = p.familias && p.familias[it.familia];
+        const niv = Array.isArray(info) ? info[0] : "si";
+        const ord = ORDEN_NIVEL[niv] ?? 99;
+        if (ord < mejorOrd) { mejorOrd = ord; mejor = niv; }
+      }
+      // Si de algunas familias hay historial y de otras solo consta su web, se le pide solo lo del historial
+      const conRegistro = mejor === "web" ? items : items.filter((it) => (p.familias[it.familia] || [])[0] !== "web");
+      out.push({ p, nivel: mejor, items: conRegistro });
+    }
+    return out.sort((a, b) => {
+      const da = (ORDEN_NIVEL[a.nivel] ?? 99) - (ORDEN_NIVEL[b.nivel] ?? 99);
+      if (da !== 0) return da;
+      if (b.items.length !== a.items.length) return b.items.length - a.items.length;
+      return (a.p.nombre || "").localeCompare(b.p.nombre || "");
+    });
+  }
+
+  function nombresFamiliasProv(p) {
+    const Agd = window.AgdFamilias;
+    if (p.familias && Agd) return Object.keys(p.familias).map((f) => Agd.NOMBRE[f] || f);
+    return Array.isArray(p.rubros) ? p.rubros : (p.rubro ? [p.rubro] : []);
   }
 
   function hoyIso() { return new Date().toISOString().slice(0, 10); }
@@ -190,17 +201,23 @@
     if (!cont) return;
     const S = window.CotizarEstado || window.__S || { filas: [], cots: {}, catalogo: [], solicitudes: [] };
     const tarjetas = agrupar(S.filas, estado.conCotizacion, S.cots);
+    const sinClas = sinClasificarDe(S.filas, estado.conCotizacion, S.cots);
+    const Agd = window.AgdFamilias;
 
     let html = `<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px">
       <div>
         <h2 style="margin:0;font-size:20px">Cotizar todo lo pendiente</h2>
-        <div class="sub">Una solicitud por tipo de producto y zona. Costa y Sierra siempre separadas.</div>
+        <div class="sub">Una solicitud por grupo de envío y zona. Costa y Sierra siempre separadas.</div>
       </div>
       <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
         <label style="display:flex;gap:6px;align-items:center;font-size:14px"><input type="checkbox" id="ct-con-cot" ${estado.conCotizacion ? "checked" : ""}> Incluir con 1 o 2 cotizaciones</label>
         <button type="button" class="btn sm" id="ct-volver">Volver a tarjetas</button>
       </div>
     </div>`;
+
+    if (sinClas.length) {
+      html += `<div class="aviso" style="margin-bottom:12px">Estos productos no tienen familia clara: cotízalos con las tarjetas normales o corrige su categoría en AgroControl (${esc(sinClas.join(", "))}).</div>`;
+    }
 
     if (!tarjetas.length) {
       html += `<div class="vacio">No hay líneas aprobadas en campo pendientes de cotizar.</div>`;
@@ -210,11 +227,17 @@
     }
 
     for (const t of tarjetas) {
-      const sug = sugeridosPara(t.familia, t.zona, S.catalogo);
+      const sug = sugeridosPara(t, S.catalogo);
+      const sugMap = new Map(sug.map((s) => [s.p.nombre, s]));
       const extras = estado.agregados[t.id] || [];
-      const todosProv = [...sug, ...extras.filter((e) => !sug.some((s) => s.nombre === e.nombre))];
+      const todosProv = [
+        ...sug,
+        ...extras.filter((e) => !sugMap.has(e.nombre)).map((p) => ({ p, nivel: "manual", items: t.items }))
+      ];
       if (!estado.seleccionados[t.id]) {
-        estado.seleccionados[t.id] = new Set(sug.map((p) => p.nombre));
+        estado.seleccionados[t.id] = new Set(
+          sug.filter((s) => s.nivel !== "web" && !s.p.prospecto).map((s) => s.p.nombre)
+        );
       }
       const sel = estado.seleccionados[t.id];
       const leyenda = armarLeyenda(t.familia, t.zona);
@@ -230,6 +253,7 @@
           <table style="width:100%;border-collapse:collapse;font-size:13px">
             <thead><tr style="background:#23262B;color:#fff;text-align:left">
               <th style="padding:6px 8px">Producto</th>
+              <th style="padding:6px 8px">Familia</th>
               <th style="padding:6px 8px;text-align:right">Total</th>
               <th style="padding:6px 8px">Unidad</th>
               ${t.fincas.map((f) => `<th style="padding:6px 8px;text-align:right">${esc(f)}</th>`).join("")}
@@ -237,6 +261,7 @@
             <tbody>
               ${t.items.map((it) => `<tr style="border-bottom:1px solid var(--bd)">
                 <td style="padding:6px 8px">${esc(it.producto)}</td>
+                <td style="padding:6px 8px;color:var(--t2)">${esc((Agd && Agd.NOMBRE[it.familia]) || it.familia)}</td>
                 <td style="padding:6px 8px;text-align:right;font-weight:700">${esc(num(it.total))}</td>
                 <td style="padding:6px 8px">${esc(it.unidad)}</td>
                 ${t.fincas.map((f) => `<td style="padding:6px 8px;text-align:right;color:var(--t2)">${it.fincas[f] != null ? esc(num(it.fincas[f])) : ""}</td>`).join("")}
@@ -250,14 +275,16 @@
             <button type="button" class="btn sm ct-agregar-prov" data-ct-id="${esc(t.id)}">+ Agregar proveedor</button>
           </div>
           <div style="display:flex;flex-wrap:wrap;gap:8px">
-            ${todosProv.length ? todosProv.map((p) => {
+            ${todosProv.length ? todosProv.map(({ p, nivel, items }) => {
               const zp = zonaProveedor(p);
               const otra = zp && zp !== t.zona && zp !== "Nacional";
-              return `<label style="display:flex;align-items:center;gap:6px;border:1px solid var(--bd);border-radius:10px;padding:6px 10px;font-size:13px;cursor:pointer">
+              const famsTip = Array.from(new Set(items.map((i) => (Agd && Agd.NOMBRE[i.familia]) || i.familia))).join(", ");
+              const esCorreo = p.canal === "correo" && p.correo;
+              return `<label title="${esc(famsTip)}" style="display:flex;align-items:center;gap:6px;border:1px solid var(--bd);border-radius:10px;padding:6px 10px;font-size:13px;cursor:pointer">
                 <input type="checkbox" class="ct-chk-prov" data-ct-id="${esc(t.id)}" value="${esc(p.nombre)}" ${sel.has(p.nombre) ? "checked" : ""}>
-                <span>${esc(p.nombre)}${otra ? ` <span class="etq">Otra zona: ${esc(zp)}</span>` : ""}</span>
+                <span>${esc(p.nombre)} <small style="color:var(--t2)">(${items.length} de ${t.items.length} productos)</small>${nivel === "web" ? ` <span class="etq">según su web</span>` : ""}${p.prospecto ? ` <span class="etq">nuevo · sin verificar</span>` : ""}${esCorreo ? ` <span class="etq">por correo: ${esc(p.correo)}</span>` : ""}${otra ? ` <span class="etq">Otra zona: ${esc(zp)}</span>` : ""}</span>
               </label>`;
-            }).join("") : `<span class="sub">No hay proveedores sugeridos para esta zona y rubro. Usa «+ Agregar proveedor».</span>`}
+            }).join("") : `<span class="sub">No hay proveedores sugeridos para esta zona y familia. Usa «+ Agregar proveedor».</span>`}
           </div>
         </div>
         <details style="font-size:13px;background:var(--bg);padding:8px 10px;border-radius:10px">
@@ -310,8 +337,13 @@
         const capa = $("#ct-capa-prov"), lista = $("#ct-prov-lista"), bus = $("#ct-prov-buscar");
         const renderLista = (q) => {
           const nq = plano(q).toLowerCase();
-          const items = (S.catalogo || []).filter((p) => !p.no_usar && !p.descartado && (!nq || plano(p.nombre + " " + (p.rubro || "")).toLowerCase().includes(nq))).slice(0, 30);
-          lista.innerHTML = items.map((p) => `<button type="button" data-nombre="${esc(p.nombre)}">${esc(p.nombre)}<small>${esc(p.rubro || "")} · ${esc(p.zona || "")}</small></button>`).join("");
+          const items = (S.catalogo || []).filter((p) => {
+            if (p.no_usar || p.descartado) return false;
+            if (!nq) return true;
+            const txt = p.nombre + " " + nombresFamiliasProv(p).join(" ");
+            return plano(txt).toLowerCase().includes(nq);
+          }).slice(0, 30);
+          lista.innerHTML = items.map((p) => `<button type="button" data-nombre="${esc(p.nombre)}">${esc(p.nombre)}<small>${esc(nombresFamiliasProv(p).slice(0, 3).join(" · "))} · ${esc(p.zona || "")}</small></button>`).join("");
           lista.querySelectorAll("button").forEach((b) => {
             b.onclick = () => {
               const nom = b.getAttribute("data-nombre");
@@ -346,17 +378,25 @@
           if (avisoBox) avisoBox.innerHTML = `<div class="aviso">Marca al menos un proveedor antes de enviar.</div>`;
           return;
         }
-        const provs = sel.map((n) => (S.catalogo || []).find((p) => p.nombre === n) || { nombre: n });
-        const otrasZonas = provs.filter((p) => { const zp = zonaProveedor(p); return zp && zp !== t.zona && zp !== "Nacional"; });
-        const repetidos = provs.filter((p) => yaEnviadoHoy(p.nombre, t.familia, S.solicitudes));
+        const Agd = window.AgdFamilias;
+        const sugMap = new Map(sugeridosPara(t, S.catalogo).map((s) => [s.p.nombre, s]));
+        const provs = sel.map((n) => {
+          const s = sugMap.get(n);
+          if (s) return { p: s.p, items: s.items, noConsta: false };
+          const p = (S.catalogo || []).find((x) => x.nombre === n) || { nombre: n };
+          const vendeAlguna = Agd ? t.items.some((it) => Agd.vende(p, it.familia)) : true;
+          return { p, items: t.items, noConsta: !vendeAlguna };
+        });
+        const otrasZonas = provs.filter(({ p }) => { const zp = zonaProveedor(p); return zp && zp !== t.zona && zp !== "Nacional"; });
+        const repetidos = provs.filter(({ p }) => yaEnviadoHoy(p.nombre, t.familia, S.solicitudes));
 
         const capa = $("#ct-capa-confirm"), body = $("#ct-confirm-body");
         body.innerHTML = `<h3>Confirmar envío</h3>
           <p>Documento: <strong>${esc(t.familia)} · ${esc(t.zona)}${t.parte ? ` (${esc(t.parte)})` : ""}</strong></p>
           <p>Productos: <strong>${t.items.length}</strong> · Proveedores: <strong>${provs.length}</strong></p>
-          <ul>${provs.map((p) => `<li>${esc(p.nombre)}</li>`).join("")}</ul>
-          ${otrasZonas.length ? `<div class="aviso">Atención: ${otrasZonas.map((p) => esc(p.nombre)).join(", ")} es de otra zona. Confirma que incluye el flete hasta ${esc(t.zona)}.</div>` : ""}
-          ${repetidos.length ? `<div class="aviso">Ya se envió ${esc(t.familia)} hoy a: ${repetidos.map((p) => esc(p.nombre)).join(", ")}.</div>` : ""}
+          <ul>${provs.map(({ p, items, noConsta }) => `<li>${esc(p.nombre)} — ${items.length} ${items.length === 1 ? "producto" : "productos"}${p.canal === "correo" && p.correo ? ` · <em>por correo (${esc(p.correo)})</em>` : ""}${noConsta ? ` · <span class="etq">No consta que venda esto</span>` : ""}</li>`).join("")}</ul>
+          ${otrasZonas.length ? `<div class="aviso">Atención: ${otrasZonas.map(({ p }) => esc(p.nombre)).join(", ")} es de otra zona. Confirma que incluye el flete hasta ${esc(t.zona)}.</div>` : ""}
+          ${repetidos.length ? `<div class="aviso">Ya se envió ${esc(t.familia)} hoy a: ${repetidos.map(({ p }) => esc(p.nombre)).join(", ")}.</div>` : ""}
           <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px">
             <button type="button" class="btn sm" id="ct-conf-cancel">Cancelar</button>
             <button type="button" class="btn sm p" id="ct-conf-ok">Confirmar y enviar</button>
@@ -369,7 +409,8 @@
           pintar();
           const leyenda = armarLeyenda(t.familia, t.zona);
           const res = [];
-          for (const p of provs) {
+          for (const { p, items } of provs) {
+            if (!items || !items.length) continue;
             try {
               await window.AgdNube.crearSolicitudCotizacion({
                 consolidada: true,
@@ -379,7 +420,9 @@
                 proveedor: p.nombre,
                 chat: p.chat || p.chat_whatsapp || p.telefono || "",
                 telefono: p.telefono || "",
-                items: t.items.map((it) => ({ producto: it.producto, unidad: it.unidad, total: it.total, fincas: it.fincas })),
+                canal: p.canal || "whatsapp",
+                correo: p.correo || "",
+                items: items.map((it) => ({ producto: it.producto, unidad: it.unidad, total: it.total, fincas: it.fincas, familia: it.familia })),
                 leyenda,
                 origen: "cotizar_todo"
               });
