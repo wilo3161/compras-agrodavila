@@ -7,6 +7,9 @@
 <meta name="theme-color" content="#23262B"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="iconos/icono-192.png"><link rel="apple-touch-icon" href="iconos/icono-192.png"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" crossorigin="anonymous"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" crossorigin="anonymous"></script><script src="etapas.js"></script><script src="comun.js"></script><script src="guia.js"></script><script src="firebase_config.js"></script><script src="nube.js"></script><link rel="stylesheet" href="marco.css"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box}
+.recuerda{margin:14px 0 4px;padding:12px 14px;border-radius:12px;background:var(--maiz2,#FBF1DC);color:var(--t1,#2B2B2B);font-size:13.5px;line-height:1.5;border-left:4px solid var(--maiz,#C9962A)}
+.recuerda b{display:block;margin-bottom:4px}
+.recuerda ul{margin:4px 0 0;padding-left:18px}
 main{max-width:1160px;margin:0 auto;padding:20px 16px 96px}
 h1{margin:0 0 4px;font-size:26px}
 .sub{color:var(--t2);font-size:14px;line-height:1.45;margin:0}
@@ -61,6 +64,21 @@ table.comp .num{text-align:right;font-variant-numeric:tabular-nums;white-space:n
 .falta-lista{display:grid;gap:8px}
 .falta-it{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:10px 12px;background:var(--bg);border:1px solid var(--bd);border-radius:12px}
 .vacio{padding:36px 16px;text-align:center;color:var(--t2);background:var(--card);border:1px dashed var(--bd);border-radius:16px}
+.rec-frase{font-family:var(--titulo);font-size:16px;font-weight:700;color:var(--ok);background:var(--okbg);padding:10px 14px;border-radius:12px;margin-bottom:10px}
+.rec-graf{background:var(--bg);border:1px solid var(--bd);border-radius:12px;padding:10px 12px;margin-bottom:12px;overflow-x:auto}
+.rec-conds{display:grid;gap:6px;margin-bottom:12px;font-size:13px;color:var(--t2)}
+.rec-cond-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:6px 10px;background:var(--bg);border:1px solid var(--bd);border-radius:10px}
+.rec-flete{display:inline-flex;align-items:center;gap:6px;margin-left:auto;font-weight:600;color:var(--tx)}
+.rec-flete input{width:86px;padding:5px 8px;font-size:13px;border:1px solid var(--bd);border-radius:8px;text-align:right}
+.no-disp{color:#B5452F;font-weight:600}
+tr.sub-finca td{background:var(--bg);font-weight:700}
+tr.tot-gral td{background:var(--pri2);font-weight:700;color:var(--pri)}
+tr.tot-comp td{background:var(--okbg);font-weight:700;color:var(--ok)}
+.rec-falta{margin-top:14px;padding-top:12px;border-top:1px dashed var(--bd)}
+.rec-falta h3{margin:0 0 8px;font-size:15px}
+.rec-motivo{display:none;margin-top:4px;gap:6px;align-items:center;flex-wrap:wrap}
+.rec-motivo.ver{display:flex}
+.rec-motivo input{flex:1 1 150px;padding:5px 8px;font-size:12.5px}
 .toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);background:#23262B;color:#fff;border-radius:12px;padding:10px 14px;display:none;z-index:60;font-size:14px;max-width:92vw}
 .toast.ver{display:flex}
 @media (max-width:760px){
@@ -84,6 +102,15 @@ table.comp .num{text-align:right;font-variant-numeric:tabular-nums;white-space:n
   </div>
 
   <div class="resumen" id="resumen"></div>
+  <div class="recuerda" role="note" aria-label="Antes de terminar de cotizar en AgroControl">
+    <b>Antes de tocar «Terminé de cotizar» en AgroControl</b>
+    <ul>
+      <li>Primero elige el proveedor con «Seleccionar proveedor»; sin eso AgroControl no deja terminar.</li>
+      <li>Después de «Terminé de cotizar» ya no puedes cambiar ni quitar el proveedor desde Compras: solo Lola, gerencia o admin («Cambiar selección» o «Devolver a Edwin a cotizar»).</li>
+      <li>Si todavía esperas cotizaciones mejores, espera a tenerlas antes de terminar.</li>
+      <li>Si solo cambió el precio, corrígelo en «Mis cotizados» → «Editar precio» (mientras Lola no lo autorice).</li>
+    </ul>
+  </div>
   <div class="tabs" id="tabs" role="tablist"></div>
 
   <div class="filtros-bar" id="filtrosComp">
@@ -364,11 +391,18 @@ table.comp .num{text-align:right;font-variant-numeric:tabular-nums;white-space:n
     const tabs = [
       ["por_decidir", `Por decidir (${D.con2EnCot.length})`],
       ["faltan", `Faltan cotizaciones (${D.faltan.length})`],
-      ["todos", `Todos con 2+ cotizaciones (${D.con2Todas.length})`]
+      ["todos", `Todos con 2+ cotizaciones (${D.con2Todas.length})`],
+      ["recibidos", `Proformas recibidas (${(S.recibidos || []).length})`]
     ];
     $("#tabs").innerHTML = tabs.map(([id, txt]) =>
       `<button type="button" role="tab" aria-selected="${S.tab === id}" data-tab="${id}" class="${S.tab === id ? "activa" : ""}">${esc(txt)}</button>`
     ).join("");
+
+    if ($("#filtrosComp")) $("#filtrosComp").style.display = S.tab === "recibidos" ? "none" : "";
+    if (S.tab === "recibidos") {
+      pintarRecibidos();
+      return;
+    }
 
     const base = S.tab === "por_decidir" ? D.con2EnCot : S.tab === "faltan" ? D.faltan : D.con2Todas;
     const q = norm(S.q);
@@ -660,6 +694,169 @@ table.comp .num{text-align:right;font-variant-numeric:tabular-nums;white-space:n
     }
   });
 
+  function recalcularCompRecibido(c) {
+    const provs = c.proveedores || [];
+    const fl = (S.fletes && S.fletes[c.id]) || {};
+    const compConFlete = {};
+    provs.forEach((p) => {
+      const base = Number((c.comparable && c.comparable[p]) || 0);
+      const f = Number(fl[p] || 0);
+      compConFlete[p] = Math.round((base + (isFinite(f) ? f : 0)) * 100) / 100;
+    });
+    const orden = provs.slice().sort((a, b) => compConFlete[a] - compConFlete[b]);
+    const ganador = orden[0] || c.ganador || "";
+    const otro = orden.length > 1 ? orden[orden.length - 1] : "";
+    const gTot = compConFlete[ganador] || 0;
+    const oTot = otro ? (compConFlete[otro] || 0) : 0;
+    const dif = Math.round((oTot - gTot) * 100) / 100;
+    const pct = oTot > 0 ? Math.round((dif / oTot) * 1000) / 10 : 0;
+    return { provs, compConFlete, ganador, otro, dif, pct };
+  }
+
+  function svgBarrasRecibido(provs, compConFlete, ganador) {
+    if (!provs.length) return "";
+    const maxV = Math.max(1, ...provs.map((p) => Number(compConFlete[p] || 0)));
+    const ancho = 520, altoBar = 24, gap = 10, padL = 150, padR = 90;
+    const h = provs.length * (altoBar + gap) + 10;
+    const wBar = ancho - padL - padR;
+    const barras = provs.map((p, i) => {
+      const v = Number(compConFlete[p] || 0);
+      const bw = Math.max(4, Math.round((v / maxV) * wBar));
+      const y = 6 + i * (altoBar + gap);
+      const color = p === ganador ? "#1F6B45" : "#2E5E8E";
+      return `<text x="${padL - 8}" y="${y + 16}" text-anchor="end" font-size="12" fill="#23262B">${esc(p.slice(0, 22))}</text>`
+        + `<rect x="${padL}" y="${y}" width="${bw}" height="${altoBar}" rx="4" fill="${color}"></rect>`
+        + `<text x="${padL + bw + 6}" y="${y + 16}" font-size="12" font-weight="700" fill="#23262B">${esc(dinero(v))}</text>`;
+    }).join("");
+    return `<svg viewBox="0 0 ${ancho} ${h}" width="100%" style="max-width:560px;height:auto;display:block" role="img" aria-label="Comparativo de total comparable">${barras}</svg>`;
+  }
+
+  function pintarRecibidos() {
+    const lista = S.recibidos || [];
+    const cont = $("#lista");
+    if (!lista.length) {
+      cont.innerHTML = `<div class="vacio">Todavía no hay comparativos de proformas recibidas publicados.</div>`;
+      return;
+    }
+    cont.innerHTML = lista.map((c) => {
+      const { provs, compConFlete, ganador, otro, dif, pct } = recalcularCompRecibido(c);
+      const frase = otro
+        ? `${ganador} es ${pct.toFixed(1).replace(".", ",")} % más económico que ${otro}: ${dinero(dif)} de diferencia`
+        : `${ganador || "Proveedor"} cotizó ${dinero(compConFlete[ganador] || 0)} en total comparable`;
+      const condsHtml = provs.map((p) => {
+        const co = (c.condiciones && c.condiciones[p]) || {};
+        const ent = String(co.entrega || "").trim();
+        const esBodega = /bodega/i.test(ent);
+        const fVal = ((S.fletes && S.fletes[c.id] && S.fletes[c.id][p]) != null) ? S.fletes[c.id][p] : "";
+        const det = [ent && `Entrega: ${ent}`, co.pago && `Pago: ${co.pago}`, co.plazo && `Plazo: ${co.plazo}`].filter(Boolean).join(" · ") || "Sin condiciones registradas";
+        return `<div class="rec-cond-row">
+          <b>${esc(p)}</b><span>${esc(det)}</span>
+          ${esBodega ? `<label class="rec-flete">Flete $ <input type="number" step="0.01" min="0" placeholder="0.00" value="${esc(fVal)}" data-flete-comp="${esc(c.id)}" data-flete-prov="${esc(p)}" aria-label="Flete para ${esc(p)}"></label>` : ""}
+        </div>`;
+      }).join("");
+
+      const filas = (c.filas || []).slice().sort((a, b) => String(a.finca || "").localeCompare(String(b.finca || "")) || String(a.producto || "").localeCompare(String(b.producto || "")));
+      const porFinca = new Map();
+      filas.forEach((f) => {
+        const fn = f.finca || "Sin finca";
+        if (!porFinca.has(fn)) porFinca.set(fn, []);
+        porFinca.get(fn).push(f);
+      });
+      let cuerpoTabla = "";
+      porFinca.forEach((lns, fn) => {
+        const sub = {};
+        provs.forEach((p) => { sub[p] = 0; });
+        lns.forEach((ln, idx) => {
+          const claveLn = `${c.id}|${fn}|${ln.linea}|${ln.producto}|${idx}`;
+          const elActual = (S.elegidosRec && S.elegidosRec[claveLn]) || "";
+          const mb = ln.mas_barato || "";
+          const celdasP = provs.map((p) => {
+            const pu = ln.precios && ln.precios[p];
+            return pu != null ? `<td class="num">${dinero(pu, 4)}</td>` : `<td class="no-disp">No dispone</td>`;
+          }).join("");
+          const celdasT = provs.map((p) => {
+            const tt = ln.totales && ln.totales[p];
+            if (tt != null) sub[p] += Number(tt);
+            return tt != null ? `<td class="num">${dinero(tt)}</td>` : `<td class="no-disp">No dispone</td>`;
+          }).join("");
+          const opts = provs.filter((p) => ln.precios && ln.precios[p] != null).map((p) => `<option value="${esc(p)}"${elActual === p ? " selected" : ""}>${esc(p)}</option>`).join("");
+          const selHtml = opts ? `<select class="rec-elegir" data-comp="${esc(c.id)}" data-clave="${esc(claveLn)}" data-mb="${esc(mb)}" data-finca="${esc(fn)}" data-linea="${esc(ln.linea || "")}" data-prod="${esc(ln.producto || "")}"><option value="">Elegir…</option>${opts}</select>
+            <div class="rec-motivo" id="mot-${esc(clave(claveLn))}"><input type="text" placeholder="Motivo (si no es el más barato)" class="rec-mot-inp"><button type="button" class="btn sm rec-mot-ok" data-clave="${esc(claveLn)}" data-comp="${esc(c.id)}" data-finca="${esc(fn)}" data-linea="${esc(ln.linea || "")}" data-prod="${esc(ln.producto || "")}">Guardar</button></div>` : "";
+          cuerpoTabla += `<tr><td>${esc(fn)}</td><td>${esc(ln.linea || "")}</td><td>${esc(ln.producto || "")}</td><td class="num">${esc(ln.cantidad)}</td><td>${esc(ln.unidad || "")}</td>${celdasP}${celdasT}<td>${esc(mb)}${selHtml ? "<div style='margin-top:4px'>" + selHtml + "</div>" : ""}</td></tr>`;
+        });
+        cuerpoTabla += `<tr class="sub-finca"><td colspan="5">Subtotal ${esc(fn)}</td>${provs.map(() => "<td></td>").join("")}${provs.map((p) => `<td class="num">${dinero(sub[p])}</td>`).join("")}<td></td></tr>`;
+      });
+
+      const falta = c.falta_cotizar || [];
+      const faltaHtml = falta.length ? `<div class="rec-falta">
+        <h3>Falta cotizar (${falta.length})</h3>
+        <div class="tabla-wrap"><table class="comp"><thead><tr><th>Finca</th><th>Línea</th><th>Producto</th><th class="num">Cantidad</th><th>Unidad</th><th class="num">Faltan</th><th>Dónde cotizarlo</th><th></th></tr></thead><tbody>
+          ${falta.map((f, i) => `<tr><td>${esc(f.finca)}</td><td>${esc(f.linea)}</td><td>${esc(f.producto)}</td><td class="num">${esc(f.cantidad)}</td><td>${esc(f.unidad)}</td><td class="num">${esc(f.faltan)}</td><td>${esc((f.sugerencias || []).join(" · "))}</td><td><button type="button" class="btn sm" data-pedir-comp="${esc(c.id)}" data-pedir-idx="${i}">Pedir cotización</button></td></tr>`).join("")}
+        </tbody></table></div>
+      </div>` : "";
+
+      return `<article class="pedido-card" data-rec-card="${esc(c.id)}">
+        <div class="pedido-cab">
+          <h2>${esc(c.tipo || "Comparativo")} · ${esc(c.zona || "")} · ${esc(c.fecha || "")}</h2>
+          <div class="pedido-acc"><button type="button" class="btn sm p" data-excel-rec="${esc(c.id)}">Bajar Excel</button></div>
+        </div>
+        <div class="rec-frase" data-rec-frase="${esc(c.id)}">${esc(frase)}</div>
+        <div class="rec-graf" data-rec-graf="${esc(c.id)}">${svgBarrasRecibido(provs, compConFlete, ganador)}</div>
+        <div class="rec-conds">${condsHtml}</div>
+        <div class="tabla-wrap"><table class="comp">
+          <thead><tr><th>Finca</th><th>Línea</th><th>Producto</th><th class="num">Cantidad</th><th>Unidad</th>${provs.map((p) => `<th class="num">$/u ${esc(p)}</th>`).join("")}${provs.map((p) => `<th class="num">Total ${esc(p)}</th>`).join("")}<th>Más barato / Elegir</th></tr></thead>
+          <tbody>
+            ${cuerpoTabla}
+            <tr class="tot-gral"><td colspan="5">TOTAL DEL PEDIDO</td>${provs.map(() => "<td></td>").join("")}${provs.map((p) => `<td class="num">${dinero((c.total && c.total[p]) || 0)}</td>`).join("")}<td></td></tr>
+            <tr class="tot-comp"><td colspan="5">TOTAL COMPARABLE</td>${provs.map(() => "<td></td>").join("")}${provs.map((p) => `<td class="num" data-rec-comp-tot="${esc(c.id)}|${esc(p)}">${dinero(compConFlete[p] || 0)}</td>`).join("")}<td></td></tr>
+          </tbody>
+        </table></div>
+        ${faltaHtml}
+      </article>`;
+    }).join("");
+  }
+
+  function bajarExcelRecibido(compId) {
+    const c = (S.recibidos || []).find((x) => x.id === compId);
+    if (!c || typeof XLSX === "undefined") { toast("No se pudo generar el Excel."); return; }
+    const { provs, compConFlete, ganador, otro, dif, pct } = recalcularCompRecibido(c);
+    const enc = ["Finca", "Línea", "Producto", "Cantidad", "Unidad", ...provs.map((p) => `$/u ${p}`), ...provs.map((p) => `Total ${p}`), "Más barato"];
+    const rows = [enc];
+    (c.filas || []).forEach((ln) => {
+      rows.push([
+        ln.finca || "", ln.linea || "", ln.producto || "", Number(ln.cantidad || 0), ln.unidad || "",
+        ...provs.map((p) => (ln.precios && ln.precios[p] != null ? Number(ln.precios[p]) : "No dispone")),
+        ...provs.map((p) => (ln.totales && ln.totales[p] != null ? Number(ln.totales[p]) : "No dispone")),
+        ln.mas_barato || ""
+      ]);
+    });
+    rows.push(["TOTAL DEL PEDIDO", "", "", "", "", ...provs.map(() => ""), ...provs.map((p) => Number((c.total && c.total[p]) || 0)), ""]);
+    rows.push(["TOTAL COMPARABLE", "", "", "", "", ...provs.map(() => ""), ...provs.map((p) => Number(compConFlete[p] || 0)), ""]);
+    rows.push([]);
+    if (otro) rows.push([`${ganador} es ${pct.toFixed(1).replace(".", ",")} % más económico que ${otro}: ${dinero(dif)} de diferencia`]);
+    const wb = XLSX.utils.book_new();
+    const ws = XLSX.utils.aoa_to_sheet(rows);
+    XLSX.utils.book_append_sheet(wb, ws, "Comparativo");
+    XLSX.writeFile(wb, `Comparativo_${(c.tipo || "proformas").replace(/[^a-zA-Z0-9]+/g, "_")}_${c.fecha || "hoy"}.xlsx`);
+    toast("Excel descargado.");
+  }
+
+  function pedirCotizacionFalta(compId, idx) {
+    const c = (S.recibidos || []).find((x) => x.id === compId);
+    if (!c || !window.AgdTarjeta || !AgdTarjeta.abrir) { toast("Tarjeta de envío no disponible."); return; }
+    const f = (c.falta_cotizar || [])[idx];
+    if (!f) return;
+    const sug = (f.sugerencias && f.sugerencias[0]) || "";
+    const provNombre = sug && sug !== "Buscar proveedor nuevo" ? sug : "";
+    AgdTarjeta.abrir({
+      rubro: c.tipo || "",
+      proveedor: provNombre ? { nombre: provNombre } : {},
+      items: [{ producto: f.producto, cantidad: f.cantidad, unidad: f.unidad, finca: f.finca, linea: f.linea }],
+      finca: f.finca || "",
+      zona: c.zona || ""
+    });
+  }
+
   $("#fPedido").addEventListener("change", (e) => { S.pedido = e.target.value; pintar(); });
   $("#fFinca").addEventListener("change", (e) => { S.finca = e.target.value; pintar(); });
   $("#fBuscar").addEventListener("input", (e) => { S.q = e.target.value; pintar(); });
@@ -674,6 +871,7 @@ table.comp .num{text-align:right;font-variant-numeric:tabular-nums;white-space:n
     }
     try { S.cots = (await AgdNube.leerCotizacionesPorLinea()) || {}; } catch (e) { S.cots = {}; }
     try { S.eval = (await AgdNube.leerEvaluacionesProveedores()) || {}; } catch (e) { S.eval = {}; }
+    try { S.recibidos = (AgdNube.leerComparativosRecibidos ? await AgdNube.leerComparativosRecibidos() : []) || []; } catch (e) { S.recibidos = []; }
     try {
       const cat = await AgdNube.leerCatalogoProveedores();
       (Array.isArray(cat) ? cat : (cat && cat.proveedores) || []).forEach((p) => {
@@ -692,7 +890,72 @@ table.comp .num{text-align:right;font-variant-numeric:tabular-nums;white-space:n
       });
     } catch (e) {}
   })();
+
+  $("#lista").addEventListener("input", (e) => {
+    const inp = e.target.closest("[data-flete-comp]");
+    if (!inp) return;
+    const cid = inp.dataset.fleteComp, prov = inp.dataset.fleteProv;
+    S.fletes = S.fletes || {};
+    S.fletes[cid] = S.fletes[cid] || {};
+    S.fletes[cid][prov] = Number(inp.value || 0);
+    const c = (S.recibidos || []).find((x) => x.id === cid);
+    if (!c) return;
+    const { provs, compConFlete, ganador, otro, dif, pct } = recalcularCompRecibido(c);
+    const frEl = $(`[data-rec-frase="${cid}"]`);
+    if (frEl) frEl.textContent = otro ? `${ganador} es ${pct.toFixed(1).replace(".", ",")} % más económico que ${otro}: ${dinero(dif)} de diferencia` : `${ganador} cotizó ${dinero(compConFlete[ganador] || 0)} en total comparable`;
+    const grEl = $(`[data-rec-graf="${cid}"]`);
+    if (grEl) grEl.innerHTML = svgBarrasRecibido(provs, compConFlete, ganador);
+    provs.forEach((p) => {
+      const td = $(`[data-rec-comp-tot="${cid}|${p}"]`);
+      if (td) td.textContent = dinero(compConFlete[p] || 0);
+    });
+  });
+
+  $("#lista").addEventListener("change", (e) => {
+    const inp = e.target.closest("[data-flete-comp]");
+    if (inp && window.AgdNube && AgdNube.registrarDecision) {
+      AgdNube.registrarDecision("flete_comparativo", { comparativo: inp.dataset.fleteComp, proveedor: inp.dataset.fleteProv, flete: Number(inp.value || 0) });
+      return;
+    }
+    const sel = e.target.closest(".rec-elegir");
+    if (!sel || !sel.value) return;
+    const elegido = sel.value, mb = sel.dataset.mb || "", cl = sel.dataset.clave;
+    S.elegidosRec = S.elegidosRec || {};
+    S.elegidosRec[cl] = elegido;
+    const esMasBarato = mb.split("/").map((x) => x.trim().replace(/^Solo\s+/i, "")).includes(elegido);
+    const motBox = $(`#mot-${clave(cl)}`);
+    if (!esMasBarato && motBox) {
+      motBox.classList.add("ver");
+      return;
+    }
+    if (motBox) motBox.classList.remove("ver");
+    if (window.AgdNube && AgdNube.registrarDecision) {
+      AgdNube.registrarDecision("comparativo_elegido", { comparativo: sel.dataset.comp, finca: sel.dataset.finca, linea: sel.dataset.linea, producto: sel.dataset.prod, elegido, mas_barato: mb, motivo: "Más barato" });
+      toast(`Elegido: ${elegido}`);
+    }
+  });
+
+  $("#lista").addEventListener("click", (e) => {
+    const btnEx = e.target.closest("[data-excel-rec]");
+    if (btnEx) { bajarExcelRecibido(btnEx.dataset.excelRec); return; }
+    const btnPed = e.target.closest("[data-pedir-comp]");
+    if (btnPed) { pedirCotizacionFalta(btnPed.dataset.pedirComp, Number(btnPed.dataset.pedirIdx)); return; }
+    const btnMot = e.target.closest(".rec-mot-ok");
+    if (btnMot) {
+      const cl = btnMot.dataset.clave;
+      const box = btnMot.closest(".rec-motivo");
+      const mot = (box && box.querySelector(".rec-mot-inp") && box.querySelector(".rec-mot-inp").value.trim()) || "";
+      if (!mot) { toast("Escribe el motivo antes de guardar."); return; }
+      const elegido = (S.elegidosRec && S.elegidosRec[cl]) || "";
+      if (window.AgdNube && AgdNube.registrarDecision) {
+        AgdNube.registrarDecision("comparativo_elegido", { comparativo: btnMot.dataset.comp, finca: btnMot.dataset.finca, linea: btnMot.dataset.linea, producto: btnMot.dataset.prod, elegido, motivo: mot });
+        toast(`Elegido: ${elegido} (${mot})`);
+      }
+      box.classList.remove("ver");
+    }
+  });
 })();
 </script>
+<script src="tarjeta_envio.js"></script>
 </body>
 </html>

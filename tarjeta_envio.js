@@ -95,16 +95,20 @@
   .te-vista{margin-top:10px;overflow:auto;border:1px solid var(--bd,#E2E4E7);border-radius:10px;background:#fff}
   .te-vista img{display:block;width:100%;height:auto}
   .te-burbuja{background:#DCF8C6;color:#111;border-radius:10px;padding:10px 12px;white-space:pre-wrap;font-size:14px;max-width:520px;margin:10px}
-  #te-hoja{width:794px;background:#fff;color:#1d1d1d;padding:44px 52px;font-family:Arial,Helvetica,sans-serif;font-size:14px;box-sizing:border-box}
-  #te-hoja .mem{display:flex;justify-content:space-between;border-bottom:3px solid #2E5E8E;padding-bottom:10px;margin-bottom:18px}
-  #te-hoja .marca{font-size:26px;font-weight:800;color:#2E5E8E;letter-spacing:.5px}
-  #te-hoja .rs{font-size:12px;color:#444} #te-hoja .der{text-align:right;font-size:12px;color:#444}
-  #te-hoja h4{text-align:center;font-size:17px;margin:6px 0 14px;letter-spacing:1px}
-  #te-hoja table{width:100%;border-collapse:collapse;margin:12px 0}
-  #te-hoja th{background:#2E5E8E;color:#fff;padding:7px;font-size:12px;text-align:left}
-  #te-hoja td{border-bottom:1px solid #ddd;padding:7px;font-size:13px}
-  #te-hoja .pide{background:#F2F6FA;border-radius:6px;padding:10px;font-size:12.5px;margin-top:10px}
-  #te-hoja .firma{margin-top:26px;font-size:13px} #te-hoja .firma b{display:block;margin-top:4px}
+  #te-hoja{width:794px;background:#fff;color:#23262B;padding:36px 44px;font-family:Arial,Helvetica,sans-serif;font-size:13.5px;box-sizing:border-box}
+  #te-hoja .mem{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2.5px solid #23262B;padding-bottom:10px;margin-bottom:14px}
+  #te-hoja .marca-wrap{display:flex;align-items:center;gap:12px}
+  #te-hoja .marca-logo{width:56px;height:40px;object-fit:contain}
+  #te-hoja .marca{font-size:24px;font-weight:800;color:#23262B;letter-spacing:.4px}
+  #te-hoja .rs{font-size:11.5px;color:#59636E;margin-top:4px} #te-hoja .der{text-align:right;font-size:12px;color:#59636E}
+  #te-hoja h4{font-size:16px;margin:6px 0 6px;letter-spacing:.5px;color:#2E5E8E}
+  #te-hoja .a-nombre{background:#E7F1EA;border:1px solid #1F6B45;border-radius:4px;padding:8px 10px;font-size:12px;line-height:1.4;margin:8px 0 10px}
+  #te-hoja table{width:100%;border-collapse:collapse;margin:10px 0}
+  #te-hoja th{background:#23262B;color:#fff;padding:6px 7px;font-size:11.5px;text-align:left}
+  #te-hoja td{border-bottom:1px solid #D9DEE5;padding:6px 7px;font-size:12.5px;vertical-align:top}
+  #te-hoja td.num,#te-hoja th.num{text-align:right;font-variant-numeric:tabular-nums}
+  #te-hoja .pide{background:#F5F6F8;border-radius:4px;padding:9px 10px;font-size:12px;line-height:1.45;margin-top:10px}
+  #te-hoja .firma{margin-top:20px;font-size:12.5px} #te-hoja .firma b{display:block;margin-top:4px}
   `;
 
   function montar() {
@@ -233,23 +237,73 @@
     refrescarFalta();
   }
 
-  /* ── Hoja con membrete (la misma para la vista previa, el PNG y el PDF) ── */
+  /* ── Especificaciones / códigos de productos (misma regla que pdf_consolidado.py) ── */
+  const _VACIAS = new Set(["DE", "DEL", "PARA", "LA", "EL", "LOS", "LAS", "Y", "O", "CON", "A", "EN", "TIPO"]);
+  let ESPECIFICACIONES = null;
+  async function cargarEspecificaciones() {
+    if (ESPECIFICACIONES !== null) return ESPECIFICACIONES;
+    try {
+      const r = await fetch("especificaciones.json");
+      const j = r.ok ? await r.json() : {};
+      ESPECIFICACIONES = (j && j.productos) || {};
+    } catch (e) { ESPECIFICACIONES = {}; }
+    return ESPECIFICACIONES;
+  }
+  function _fichas(txt) {
+    const t = String(txt || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/-/g, "").replace(/\//g, " ").replace(/[^A-Z0-9 ]+/g, " ");
+    return new Set(t.split(/\s+/).filter((w) => w && !_VACIAS.has(w)));
+  }
+  function especificacionDe(producto) {
+    const tabla = ESPECIFICACIONES || {};
+    const prod = _fichas(producto);
+    let mejor = "", puntos = 0;
+    for (const [clave, valor] of Object.entries(tabla)) {
+      const f = _fichas(clave);
+      if (f.size >= 1 && [...f].every((w) => prod.has(w)) && f.size > puntos && (f.size >= 2 || prod.size <= 3)) {
+        mejor = String(valor || ""); puntos = f.size;
+      }
+    }
+    return mejor;
+  }
+
+  /* ── Hoja con membrete (modelo aprobado del PDF consolidado) ── */
   function htmlHoja() {
-    const filas = E.items.filter((i) => i.producto.trim()).map((i, n) => `<tr><td>${n + 1}</td><td>${esc(i.producto)}</td><td>${esc(i.cantidad)}</td><td>${esc(i.unidad)}</td><td>${esc(i.finca || E.finca || "")}</td></tr>`).join("");
+    const activos = E.items.filter((i) => i.producto.trim());
+    const fincas = Array.from(new Set(activos.map((i) => String(i.finca || E.finca || "").trim()).filter(Boolean)));
+    const grupos = new Map();
+    activos.forEach((i) => {
+      const k = `${plano(i.producto)}|${String(i.unidad || "").trim().toUpperCase()}`;
+      if (!grupos.has(k)) grupos.set(k, { producto: i.producto, unidad: String(i.unidad || "").trim().toUpperCase(), total: 0, fincas: {}, spec: i.especificacion || especificacionDe(i.producto) });
+      const g = grupos.get(k);
+      const c = Number(String(i.cantidad || 0).replace(",", ".")) || 0;
+      g.total += c;
+      const fn = String(i.finca || E.finca || "").trim();
+      if (fn) g.fincas[fn] = (g.fincas[fn] || 0) + c;
+    });
+    const lista = Array.from(grupos.values());
+    const conSpec = lista.some((g) => g.spec);
+    const filas = lista.map((g, n) => `<tr><td>${n + 1}</td><td>${esc(g.producto)}</td>${conSpec ? `<td>${esc(g.spec)}</td>` : ""}<td class="num"><b>${esc(g.total)}</b></td><td>${esc(g.unidad)}</td>${fincas.map((f) => `<td class="num">${g.fincas[f] != null ? esc(g.fincas[f]) : ""}</td>`).join("")}</tr>`).join("");
     const fecha = new Date().toLocaleDateString("es-EC", { day: "2-digit", month: "long", year: "numeric", timeZone: "America/Guayaquil" });
-    const tel = E.prov.chat ? "" : (E.prov.telefono || "");
+    const zn = typeof zonaFinca === "function" ? zonaFinca() : (E.zona || "");
+    const donde = zn === "Costa" ? "fincas de la Costa (Puerto Cayo / El Carmen, Manabí)" : zn === "Imbabura" || zn === "Sierra" ? "fincas de la Sierra (Imbabura)" : "nuestras fincas";
     return `<div id="te-hoja">
-      <div class="mem"><div><div class="marca">${EMPRESA.comercial}</div><div class="rs">${EMPRESA.razon} · RUC ${EMPRESA.ruc}</div></div>
-      <div class="der">${esc(fecha)}<br>Compras y Logística</div></div>
-      <h4>SOLICITUD DE COTIZACIÓN</h4>
-      <p><b>Para:</b> ${esc(E.prov.nombre)}${tel ? ` · ${esc(tel)}` : ""}</p>
-      <p>Estimados, por favor su cotización de los siguientes productos:</p>
-      <table><thead><tr><th>N.°</th><th>Producto</th><th>Cantidad</th><th>Unidad</th><th>Entrega en</th></tr></thead><tbody>${filas}</tbody></table>
-      <div class="pide">Por favor indicar: <b>precio unitario</b> (IVA aparte), <b>disponibilidad o tiempo de entrega</b>, <b>forma de pago</b> y <b>validez de la oferta</b>.</div>
-      <div class="firma">Saludos cordiales,<b>${FIRMA.nombre}</b>${FIRMA.cargo} · ${EMPRESA.comercial}<br>WhatsApp ${FIRMA.whatsapp}</div>
+      <div class="mem">
+        <div>
+          <div class="marca-wrap"><img class="marca-logo" src="iconos/emblema_agrodavila.png" alt="" onerror="this.style.display='none'"><div class="marca">${EMPRESA.comercial}</div></div>
+          <div class="rs">${EMPRESA.razon} · RUC ${EMPRESA.ruc}</div>
+        </div>
+        <div class="der">${esc(fecha)}<br>Compras y Logística</div>
+      </div>
+      <h4>SOLICITUD DE COTIZACIÓN${E.rubro ? " · " + esc(String(E.rubro).toUpperCase()) : ""}</h4>
+      <p style="margin:0 0 6px">Entrega en ${esc(donde)}. Estimados, por favor su cotización de los siguientes productos:</p>
+      <div class="a-nombre"><b>COTIZAR A NOMBRE DE:</b> &nbsp; <b>${EMPRESA.razon}</b> &nbsp;·&nbsp; RUC <b>${EMPRESA.ruc}</b> &nbsp;·&nbsp; compras@agrodavila.com &nbsp;·&nbsp; Atención: ${FIRMA.nombre}, ${FIRMA.cargo}</div>
+      <table><thead><tr><th>N.°</th><th>Producto</th>${conSpec ? "<th>Especificación / código</th>" : ""}<th class="num">Total</th><th>Unidad</th>${fincas.map((f) => `<th class="num">${esc(f)}</th>`).join("")}</tr></thead><tbody>${filas}</tbody></table>
+      <div class="pide"><b>Por favor cotizar el total de cada producto.</b> Al aprobarse la compra, <b>la factura se emite de manera individual por cada finca</b> según el detalle de la tabla, con la razón social y el RUC indicados arriba.<br>Por favor indicar: <b>precio unitario</b> (IVA aparte), <b>presentación</b>, <b>disponibilidad o tiempo de entrega</b>, <b>flete hasta las ${esc(donde)}</b>, <b>forma de pago</b> y <b>validez de la oferta</b>. Si no maneja algún producto, por favor indíquenos el equivalente que tenga o cotice solo lo que tenga.</div>
+      <div class="firma">Saludos cordiales,<b>${FIRMA.nombre}</b>${FIRMA.cargo} · ${EMPRESA.comercial}<br>WhatsApp ${FIRMA.whatsapp} · compras@agrodavila.com</div>
     </div>`;
   }
   async function lienzo(escala) {
+    await cargarEspecificaciones();
     await cargarScript("https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js");
     $("#te-fuente").innerHTML = htmlHoja();
     return window.html2canvas($("#te-fuente #te-hoja"), { scale: escala || 1080 / 794, backgroundColor: "#ffffff", width: 794, windowWidth: 794 });

@@ -1181,6 +1181,15 @@
     snap.forEach((d) => { mapa[d.id] = d.data(); });
     return mapa;
   }
+  /* Comparativos automáticos de proformas recibidas por WhatsApp (28/11/2026): solo lectura. */
+  async function leerComparativosRecibidos() {
+    await inicializar();
+    if (!db || !usuarioActual) return [];
+    const snap = await modFs.getDocs(modFs.collection(db, `${RAIZ}/comparativos_recibidos`));
+    const lista = [];
+    snap.forEach((d) => { lista.push(Object.assign({ id: d.id }, d.data() || {})); });
+    return lista.sort((a, b) => String(b.fecha || "").localeCompare(String(a.fecha || "")) || String(a.tipo || "").localeCompare(String(b.tipo || "")));
+  }
   async function guardarEvaluacionProveedor(id, datos) {
     await asegurarConexion();
     if (!db || !usuarioActual) throw new Error("Conecta tu cuenta de Google para guardar.");
@@ -1407,6 +1416,7 @@
     leerEstadoAgente,
     leerMapaSicop,
     leerEvaluacionesProveedores,
+    leerComparativosRecibidos,
     guardarEvaluacionProveedor,
     leerCatalogoProductos,
     asegurarConexion,
