@@ -138,7 +138,7 @@
       if (!tieneWa && !tieneCorreo) continue;
       const zp = zonaProveedor(p);
       if (zp !== tarjeta.zona && zp !== "Nacional") continue;
-      const items = (tarjeta.items || []).filter((it) => Agd && Agd.vende(p, it.familia));
+      const items = (tarjeta.items || []).filter((it) => Agd && Agd.vende(p, it.familia, it.producto));
       if (!items.length) continue;
       let mejor = "web";
       let mejorOrd = 99;
@@ -384,7 +384,7 @@
           const s = sugMap.get(n);
           if (s) return { p: s.p, items: s.items, noConsta: false };
           const p = (S.catalogo || []).find((x) => x.nombre === n) || { nombre: n };
-          const vendeAlguna = Agd ? t.items.some((it) => Agd.vende(p, it.familia)) : true;
+          const vendeAlguna = Agd ? t.items.some((it) => Agd.vende(p, it.familia, it.producto)) : true;
           return { p, items: t.items, noConsta: !vendeAlguna };
         });
         const otrasZonas = provs.filter(({ p }) => { const zp = zonaProveedor(p); return zp && zp !== t.zona && zp !== "Nacional"; });

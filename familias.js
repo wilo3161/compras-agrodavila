@@ -20,7 +20,12 @@
     return ["sin_clasificar", ""];
   }
   /* ¿El proveedor vende esa familia? Solo con registro: nunca se supone. */
-  const vende = (prov, familia) => !!(prov && prov.familias && prov.familias[familia]);
+  /* Proveedor de pocos productos (Mi Vajilla: cuchillos y canastas): solo esos, sea cual sea la familia. */
+  const vende = (prov, familia, producto) => {
+    if (!prov) return false;
+    if ((prov.solo_productos || []).length) { const n = plano(producto); return !!n && prov.solo_productos.some((x) => n.includes(plano(x))); }
+    return !!(prov.familias && prov.familias[familia]);
+  };
   window.AgdFamilias = {
     FAMILIAS: D.FAMILIAS, GRUPOS: D.GRUPOS, NOMBRE, GRUPO_DE, NO_SE_COTIZA_POR_LISTA: D.NO_SE_COTIZA_POR_LISTA, plano, clasificar, vende,
     familiaDe: (producto, categoria) => clasificar(producto, categoria)[0],

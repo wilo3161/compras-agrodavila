@@ -246,8 +246,11 @@ ul.items li .det{font-size:12px;color:var(--t2)}
     let s = 0;
     if (p.familias && window.AgdFamilias) {
       const fam = AgdFamilias.familiaDe(it.producto, it.categoria);
-      const info = p.familias[fam];
-      if (AgdFamilias.NO_SE_COTIZA_POR_LISTA.includes(fam) || !info || info[0] === "web") return -1;
+      const soloEstos = (p.solo_productos || []).length > 0;   // proveedor de pocos productos (Mi Vajilla: cuchillos y canastas)
+      if (soloEstos && !AgdFamilias.vende(p, fam, it.producto)) return -1;
+      const info = soloEstos ? ["dicho"] : p.familias[fam];
+      if (AgdFamilias.NO_SE_COTIZA_POR_LISTA.includes(fam) && !soloEstos) return -1;
+      if (!info || info[0] === "web") return -1;
       s = info[0] === "fuerte" ? 10 : (info[0] === "si" ? 8 : (info[0] === "dicho" ? 7 : 0));
     } else {
       if (!it.categoria || !(p.categorias || []).includes(it.categoria)) return -1;  // nunca a quien no vende esa categoría
