@@ -105,6 +105,26 @@ dialog#dlgComp::backdrop{background:rgba(14,20,30,.65);backdrop-filter:blur(4px)
 </head>
 <body>
 <main>
+<section id="seccionPendientesWA" style="margin-bottom:24px;padding:16px;border:1px solid var(--bd);border-radius:16px;background:var(--card)">
+  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px">
+    <div>
+      <h2 style="margin:0;font-size:18px">Pendientes del WhatsApp</h2>
+      <div id="resumenChipsWA" class="chips-fila" style="margin-top:6px"></div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <select id="filtroTemaWA" style="padding:6px 10px;border-radius:8px;border:1px solid var(--bd);background:var(--bg);color:var(--tx)">
+        <option value="">Todos los temas</option>
+        <option value="pagos_facturas">Pagos y facturas</option>
+        <option value="repuestos">Repuestos</option>
+        <option value="cotizaciones">Cotizaciones</option>
+        <option value="entregas">Entregas</option>
+        <option value="otros">Otros</option>
+      </select>
+      <button type="button" id="btnExportarWA" style="padding:7px 12px;border-radius:8px;border:1px solid var(--bd);background:var(--pri2);color:var(--pri);font-weight:600;cursor:pointer">Exportar a Excel</button>
+    </div>
+  </div>
+  <div id="listaPendientesWA" class="grid-cards"></div>
+</section>
   <div class="cab-bandeja">
     <div>
       <h1>Bandeja de Compras</h1>
@@ -873,6 +893,109 @@ function pintarConciliaciones() {
 }
 
 document.addEventListener("DOMContentLoaded", iniciarBandeja);
+</script>
+<script>
+(function(){
+  let _pendientesWA = [];
+  const colores = {
+    rojo: { bg: "#fee2e2", fg: "#991b1b", label: "🔴 Falta responder" },
+    naranja: { bg: "#ffedd5", fg: "#9a3412", label: "🟠 Falta enviar" },
+    amarillo: { bg: "#fef9c3", fg: "#854d0e", label: "🟡 Esperando proveedor" }
+  };
+
+  async function cargarPendientesWA(){
+    try {
+      const r = await fetch("/api/pendientes_chat", { headers: { "X-Compras-Token": window.__COMPRAS_TOKEN__ || "" } });
+      if (r.ok) {
+        const d = await r.json();
+        _pendientesWA = (d.pendientes || []).filter(p => p.estado !== "no_requiere");
+        renderPendientesWA();
+        return;
+      }
+    } catch (_) {}
+    try {
+      if (window.AgdNube && AgdNube.leerPendientesChat) {
+        const lista = await AgdNube.leerPendientesChat();
+        _pendientesWA = (lista || []).filter(p => p.estado !== "no_requiere");
+        renderPendientesWA();
+      }
+    } catch (_) {}
+  }
+
+  function renderPendientesWA(){
+    const temaSel = document.getElementById("filtroTemaWA")?.value || "";
+    const cont = document.getElementById("listaPendientesWA");
+    const chips = document.getElementById("resumenChipsWA");
+    if (!cont || !chips) return;
+
+    const cRojo = _pendientesWA.filter(p => p.color === "rojo").length;
+    const cNar = _pendientesWA.filter(p => p.color === "naranja").length;
+    const cAma = _pendientesWA.filter(p => p.color === "amarillo").length;
+    chips.innerHTML =
+      `<span style="padding:3px 9px;border-radius:999px;background:#fee2e2;color:#991b1b;font-size:12px;font-weight:700">🔴 ${cRojo}</span>` +
+      `<span style="padding:3px 9px;border-radius:999px;background:#ffedd5;color:#9a3412;font-size:12px;font-weight:700">🟠 ${cNar}</span>` +
+      `<span style="padding:3px 9px;border-radius:999px;background:#fef9c3;color:#854d0e;font-size:12px;font-weight:700">🟡 ${cAma}</span>`;
+
+    const lista = _pendientesWA
+      .filter(p => !temaSel || p.tema === temaSel)
+      .sort((a, b) => (b.dias_espera || 0) - (a.dias_espera || 0));
+
+    if (!lista.length) {
+      cont.innerHTML = `<div class="muted small">Sin chats pendientes en este filtro.</div>`;
+      return;
+    }
+
+    cont.innerHTML = lista.slice(0, 30).map((p, i) => {
+      const c = colores[p.color] || colores.rojo;
+      return `<div class="card-conv" style="padding:14px">
+        <div class="conv-top">
+          <div>
+            <div class="conv-tit" style="font-size:15px">${p.chat}</div>
+            <div class="conv-sub">${Math.round(p.dias_espera || 0)} d · ${p.tema || "otros"} · ${p.prioridad === "alta" ? "Alta" : "Normal"}</div>
+          </div>
+          <span style="padding:3px 8px;border-radius:999px;background:${c.bg};color:${c.fg};font-size:11px;font-weight:700;white-space:nowrap">${c.label}</span>
+        </div>
+        <div class="small">${p.resumen || ""}</div>
+        ${p.tema === "pagos_facturas" && p.datos_cruce ? `<div class="small muted" style="background:var(--bg);padding:6px 8px;border-radius:6px;margin-top:4px">💳 ${p.datos_cruce.razon_social || "no se sabe"} · OC/Fac: ${p.datos_cruce.oc_o_factura || "no se sabe"} · ${p.datos_cruce.valor || "no se sabe"} · Pago: ${p.datos_cruce.fecha_pago || "no se sabe"}</div>` : ""}
+        <div style="display:flex;gap:6px">
+          <input type="text" id="intencion_${i}" placeholder="Qué le digo (dictado o texto)..." style="flex:1;padding:6px 8px;border-radius:8px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font-size:13px">
+          <button type="button" onclick="window.__redactarPendienteWA('${String(p.chat).replace(/'/g, "\\'")}', 'intencion_${i}')" style="padding:6px 10px;border-radius:8px;border:0;background:var(--pri);color:#fff;font-weight:600;cursor:pointer;font-size:12px">Revisar y enviar</button>
+        </div>
+      </div>`;
+    }).join("");
+  }
+
+  window.__redactarPendienteWA = async function(chat, inputId){
+    const inp = document.getElementById(inputId);
+    const intencion = (inp && inp.value.trim()) || "Lo reviso y le confirmo a la brevedad.";
+    try {
+      const r = await fetch("/api/pendientes_chat/redactar", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-Compras-Token": window.__COMPRAS_TOKEN__ || "" },
+        body: JSON.stringify({ chat, intencion })
+      });
+      if (r.ok) {
+        alert("Borrador preparado en Revisar y enviar.");
+        if (inp) inp.value = "";
+        return;
+      }
+    } catch (_) {}
+    alert("Esto se hace desde la PC o por Telegram.");
+  };
+
+  document.getElementById("filtroTemaWA")?.addEventListener("change", renderPendientesWA);
+  document.getElementById("btnExportarWA")?.addEventListener("click", () => {
+    if (typeof XLSX === "undefined") return;
+    const filas = _pendientesWA.map(p => ({
+      Chat: p.chat, Estado: p.estado, Color: p.color, Dias: p.dias_espera, Tema: p.tema, Prioridad: p.prioridad, Resumen: p.resumen
+    }));
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(filas), "PendientesWA");
+    XLSX.writeFile(wb, "pendientes_whatsapp_compras.xlsx");
+  });
+
+  cargarPendientesWA();
+})();
 </script>
 </body>
 </html>

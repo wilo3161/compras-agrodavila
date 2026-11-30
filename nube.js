@@ -1190,6 +1190,14 @@
     snap.forEach((d) => { lista.push(Object.assign({ id: d.id }, d.data() || {})); });
     return lista.sort((a, b) => String(b.fecha || "").localeCompare(String(a.fecha || "")) || String(a.tipo || "").localeCompare(String(b.tipo || "")));
   }
+  async function leerPendientesChat() {
+    await inicializar();
+    if (!db || !usuarioActual) return [];
+    const snap = await modFs.getDocs(modFs.collection(db, `${RAIZ}/pendientes_chat`));
+    const lista = [];
+    snap.forEach((d) => { lista.push(Object.assign({ id: d.id }, d.data() || {})); });
+    return lista.sort((a, b) => Number(b.dias_espera || 0) - Number(a.dias_espera || 0) || String(a.chat || "").localeCompare(String(b.chat || "")));
+  }
   async function guardarEvaluacionProveedor(id, datos) {
     await asegurarConexion();
     if (!db || !usuarioActual) throw new Error("Conecta tu cuenta de Google para guardar.");
@@ -1417,6 +1425,7 @@
     leerMapaSicop,
     leerEvaluacionesProveedores,
     leerComparativosRecibidos,
+    leerPendientesChat,
     guardarEvaluacionProveedor,
     leerCatalogoProductos,
     asegurarConexion,

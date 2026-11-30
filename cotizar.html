@@ -75,12 +75,15 @@ ul.items li .det{font-size:12px;color:var(--t2)}
 </head>
 <body>
 <main>
-  <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap">
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
     <div>
       <h1>Cotizar</h1>
       <p class="sub" id="subtitulo">Revisa cada tarjeta, ajústala si hace falta y envíala con un clic.</p>
     </div>
-    <button type="button" class="btn p" id="btn-cotizar-todo" style="min-height:44px;font-weight:700">Cotizar todo lo pendiente</button>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <a class="btn" href="nueva.html" style="min-height:44px;display:inline-flex;align-items:center;text-decoration:none">Nueva cotización</a>
+      <button type="button" class="btn p" id="btn-cotizar-todo" style="min-height:44px;font-weight:700">Cotizar todo lo pendiente</button>
+    </div>
   </div>
 
   <div class="resumen" id="resumen" hidden>

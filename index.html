@@ -128,80 +128,70 @@ input[type=email],input[type=password]{width:100%;padding:12px 14px;font:inherit
 <main class="hide" id="pMenu">
   <div class="saludo"><p id="fecha"></p><h1 id="hola">Hola</h1><p id="estado">Revisemos lo de hoy.</p></div>
 
-  <div class="rejilla">
-    <section class="bloque" id="urgente" aria-labelledby="tUrg">
-      <h2 id="tUrg"><span id="icUrg"></span>Lo urgente hoy</h2>
-      <ul class="urg" id="listaUrg"><li style="padding:14px 10px"><div class="esqueleto" style="width:70%"></div></li><li style="padding:14px 10px"><div class="esqueleto" style="width:55%"></div></li><li style="padding:14px 10px"><div class="esqueleto" style="width:62%"></div></li></ul>
-    </section>
-    <section class="bloque" id="accesos" aria-labelledby="tAcc">
-      <h2 id="tAcc">Accesos rápidos</h2>
-      <div class="acciones">
-        <a class="accion" href="cotizar.html" data-paso="cotizar"><span data-i="cotizar"></span><span>Cotizar pedidos pendientes<small>Listas por familia de compra listas para WhatsApp</small></span></a>
-        <a class="accion" href="subir.html" data-paso="subir"><span data-i="subir"></span><span>Subir proformas recibidas<small>Revisa con la foto del documento y aprueba</small></span></a>
-        <a class="accion" href="nueva.html" data-paso="nueva"><span data-i="agregar"></span><span>Nueva cotización rápida<small>Pega el texto de WhatsApp o agrega productos</small></span></a>
-        <button class="accion" type="button" id="bExcel" data-paso="excel"><span data-i="excel"></span><span>Bajar Excel para la matriz<small>Para pegar en Datos_AgroControl</small></span></button>
-        <button class="accion hide" type="button" id="bInst" data-paso="instalar"><span data-i="instalar"></span><span>Instalar la app en este equipo<small>Queda como un ícono más</small></span></button>
-      </div>
-    </section>
-  </div>
+  <section aria-label="Resumen de hoy">
+    <div class="hoy-kpis" id="hoyKpis">
+      <div class="hoy-kpi alerta"><span class="num" id="kpiChats">-</span><span class="etiq">Chats sin responder</span></div>
+      <div class="hoy-kpi"><span class="num" id="kpiEstancadas">-</span><span class="etiq">Líneas estancadas</span></div>
+      <div class="hoy-kpi"><span class="num" id="kpiOc">-</span><span class="etiq">Sin cotizar / OC</span></div>
+      <div class="hoy-kpi"><span class="num" id="kpiOtros">-</span><span class="etiq">Pagos / Comparativos</span></div>
+    </div>
+    <div class="hoy-lista" id="hoyBandeja">
+      <div class="hoy-vacio">Cargando pendientes de hoy…</div>
+    </div>
+    <div id="hoyVerTodo" class="hide" style="margin-top:8px;text-align:right">
+      <a href="avance.html" class="btn sm">Ver todo en 1 · Pedidos →</a>
+    </div>
+  </section>
 
-  <div class="modulos">
-    <a class="modulo" href="cotizar.html">
-      <div class="cab"><span class="icono verde" data-i="cotizar"></span><h3>1. Cotizar por WhatsApp</h3></div>
-      <p>Tarjetas automáticas agrupadas por familia de compra. A quién pedir, mensajes listos y vista previa con un toque. <span id="corteWA"></span></p>
-      <span class="ir">Cotizar ahora<span data-i="flecha"></span></span>
-    </a>
-    <a class="modulo" href="subir.html">
-      <div class="cab"><span class="icono tierra" data-i="subir"></span><h3>2. Subir a AgroControl</h3></div>
-      <p>Proformas y cotizaciones recibidas con su foto al lado. Compara precios e IVA antes de aprobar.</p>
-      <span class="ir">Revisar proformas<span data-i="flecha"></span></span>
-    </a>
-    <a class="modulo" href="nueva.html">
-      <div class="cab"><span class="icono maiz" data-i="agregar"></span><h3>3. Nueva cotización</h3></div>
-      <p>Pega un mensaje de WhatsApp o escribe los productos que necesita la finca para cotizarlos de inmediato.</p>
-      <span class="ir">Crear solicitud<span data-i="flecha"></span></span>
-    </a>
-    <a class="modulo" href="avance.html">
-      <div class="cab"><span class="icono verde" data-i="avance"></span><h3>4. Avance de pedidos</h3></div>
-      <p>Seguimiento en tiempo real: qué ha llegado a las fincas, qué órdenes faltan y visto bueno de pagos.</p>
-      <span class="ir">Ver avance<span data-i="flecha"></span></span>
-    </a>
-    <a class="modulo" href="comparativo.html">
-      <div class="cab"><span class="icono tierra" data-i="comparar"></span><h3>5. Comparativo de precios</h3></div>
-      <p>Cuadros comparativos con 2 o 3 ofertas por línea para elegir la mejor opción y sustentar el ahorro a Gerencia.</p>
-      <span class="ir">Comparar precios<span data-i="flecha"></span></span>
-    </a>
-  </div>
+  <section class="bloque" id="accesos" aria-labelledby="tAcc" style="margin-top:14px">
+    <h2 id="tAcc">Accesos rápidos del ciclo</h2>
+    <div class="hoy-accesos">
+      <a class="hoy-acceso-btn" href="avance.html"><span>1 · Pedidos</span><small>Avance y entregas</small></a>
+      <a class="hoy-acceso-btn" href="cotizar.html" data-paso="cotizar"><span>2 · Cotizar</span><small>Pedir por WhatsApp</small></a>
+      <a class="hoy-acceso-btn" href="comparativo.html"><span>3 · Comparar</span><small>Elegir mejor oferta</small></a>
+      <a class="hoy-acceso-btn" href="sicop.html"><span>4 · Órdenes</span><small>Emitir OC en SICOP</small></a>
+      <a class="hoy-acceso-btn" href="subir.html" data-paso="subir"><span>3 · Subir</span><small>Cargar a AgroControl</small></a>
+      <a class="hoy-acceso-btn" href="nueva.html" data-paso="nueva"><span>+ Nueva</span><small>Cotización rápida</small></a>
+      <button class="hoy-acceso-btn" type="button" id="bExcel" data-paso="excel"><span>Bajar Excel</span><small>Datos_AgroControl</small></button>
+      <button class="hoy-acceso-btn hide" type="button" id="bInst" data-paso="instalar"><span>Instalar app</span><small>Acceso directo</small></button>
+    </div>
+  </section>
 
-  <div class="rejilla">
-    <section class="bloque" aria-labelledby="tPasos">
-      <h2 id="tPasos">Primeros pasos</h2>
-      <ol class="pasos" id="pasos"></ol>
-    </section>
-    <section class="bloque" aria-labelledby="tCuenta">
-      <h2 id="tCuenta">Su cuenta</h2>
-      <p class="muted" id="usuario" style="margin:0"></p><p class="muted" id="estadoNube" style="margin:6px 0 0;font-size:13px">Sincronización: solo en este equipo (sin conectar).</p>
-      <div class="cuenta">
-        <button class="btn sm p" type="button" id="bNube"><span data-i="nube"></span><span id="txtNube">Sincronizar entre mis equipos</span></button><button class="btn sm" type="button" id="bClave2"><span data-i="llave"></span>Cambiar clave de datos</button>
-        <button class="btn sm" type="button" id="bSalir"><span data-i="salir"></span>Cerrar sesión</button>
+  <div class="hoy-plegados" style="margin-top:14px;display:flex;flex-direction:column;gap:8px">
+    <details class="bloque">
+      <summary style="cursor:pointer;font-weight:700">Primeros pasos</summary>
+      <ol class="pasos" id="pasos" style="margin-top:10px"></ol>
+    </details>
+    <details class="bloque">
+      <summary style="cursor:pointer;font-weight:700">Su cuenta y sincronización</summary>
+      <div style="margin-top:10px">
+        <p class="muted" id="usuario" style="margin:0"></p>
+        <p class="muted" id="estadoNube" style="margin:6px 0 0;font-size:13px">Sincronización: solo en este equipo (sin conectar).</p>
+        <div class="cuenta">
+          <button class="btn sm p" type="button" id="bNube"><span data-i="nube"></span><span id="txtNube">Sincronizar entre mis equipos</span></button>
+          <button class="btn sm" type="button" id="bClave2"><span data-i="llave"></span>Cambiar clave de datos</button>
+          <button class="btn sm" type="button" id="bSalir"><span data-i="salir"></span>Cerrar sesión</button>
+        </div>
+        <p class="nota" id="instIOS"></p>
       </div>
-      <p class="nota" id="instIOS"></p>
-    </section>
-    <section class="bloque hide" id="bMatrizVivo" aria-labelledby="tMatrizVivo">
-      <h2 id="tMatrizVivo">Matriz de Gestión en vivo (Gerencia)</h2>
-      <p class="muted" id="estadoMatrizVivo" style="margin:0">Buscando la última lectura de AgroControl…</p>
-      <div class="cuenta">
-        <a class="btn sm p hide" id="lMatrizXlsx" href="#" rel="noopener"><span data-i="hoja"></span>Descargar el Excel en vivo</a>
-        <button class="btn sm hide" type="button" id="bCopiarDatos">Copiar enlace de los datos</button>
+    </details>
+    <details class="bloque hide" id="bMatrizVivo">
+      <summary style="cursor:pointer;font-weight:700">Matriz de Gestión en vivo (Gerencia)</summary>
+      <div style="margin-top:10px">
+        <p class="muted" id="estadoMatrizVivo" style="margin:0">Buscando la última lectura de AgroControl…</p>
+        <div class="cuenta">
+          <a class="btn sm p hide" id="lMatrizXlsx" href="#" rel="noopener"><span data-i="hoja"></span>Descargar el Excel en vivo</a>
+          <button class="btn sm hide" type="button" id="bCopiarDatos">Copiar enlace de los datos</button>
+        </div>
+        <p class="nota">El Excel se actualiza al abrir el libro y con cada corte publicado por el motor. Compártalo solo con Gerencia: el enlace da acceso a los datos.</p>
       </div>
-      <p class="nota">El Excel se actualiza al abrir el libro y con cada corte publicado por el motor. Compártalo solo con Gerencia: el enlace da acceso a los datos.</p>
-    </section>
+    </details>
   </div>
 </main>
 <script>
 const $=s=>document.querySelector(s), I=n=>AgdGuia.ico(n);
 document.querySelectorAll("[data-i]").forEach(e=>e.innerHTML=I(e.dataset.i));
-$("#selloLogin").innerHTML=I("hoja"); $("#selloClave").innerHTML=I("llave"); $("#icUrg").innerHTML=I("alerta");
+if($("#selloLogin"))$("#selloLogin").innerHTML=I("hoja"); if($("#selloClave"))$("#selloClave").innerHTML=I("llave"); if($("#icUrg"))$("#icUrg").innerHTML=I("alerta");
 const ver=id=>{ const c=$("#pCarga"); if(c) c.remove(); ["pLogin","pClave","pMenu"].forEach(x=>$("#"+x).classList.toggle("hide",x!==id)); };
 function err(el,t){ el.textContent=t; el.classList.toggle("hide",!t); }
 const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -216,55 +206,10 @@ const PASOS=[
 const hechos=()=>{ try{ return JSON.parse(localStorage.getItem("agd_pasos")||"{}"); }catch(e){ return {}; } };
 function marcar(k){ const h=hechos(); h[k]=1; try{ localStorage.setItem("agd_pasos",JSON.stringify(h)); }catch(e){} if(window.AgdNube) AgdNube.guardarAjustes({pasos:h}); pintarPasos(); }
 function pintarPasos(){ const h=hechos(); if(window.matchMedia("(display-mode: standalone)").matches) h.instalar=1;
-  $("#pasos").innerHTML=PASOS.map(([k,t])=>`<li class="${h[k]?"hecho":""}"><span class="c">${I("check")}</span><span>${t}</span></li>`).join(""); }
+  if($("#pasos"))$("#pasos").innerHTML=PASOS.map(([k,t])=>`<li class="${h[k]?"hecho":""}"><span class="c">${I("check")}</span><span>${t}</span></li>`).join(""); }
 document.addEventListener("click",e=>{ const a=e.target.closest("[data-paso]"); if(a&&a.dataset.paso!=="excel"&&a.dataset.paso!=="instalar") marcar(a.dataset.paso); });
 
-/* Lo urgente hoy (AgroControl en vivo y Bandeja) */
-let SNAP=null, CONV_PENDIENTES=0, FILAS_AC=[], AGRO_ERROR=false, AGRO_LISTO=false;
-function renderUrgente(){
-  const filas = [
-    ["tierra","bandeja",`${CONV_PENDIENTES} conversaciones esperan respuesta`,"Mensajes con respuesta sugerida lista en la nube",CONV_PENDIENTES,"bandeja.html"],
-    ...FILAS_AC
-  ];
-  $("#listaUrg").innerHTML=filas.map(([c,i,t,s,n,h])=>`<li><a href="${h||'control.html'}"><span class="punto ${c}">${I(i)}</span><span class="t"><b>${t}</b><span>${s}</span></span><span class="n">${n}</span>${I("flecha").replace('class="ico"','class="ico fl"')}</a></li>`).join("");
-  if(AGRO_ERROR){
-    $("#estado").textContent="No se pudo leer AgroControl.";
-    return;
-  }
-  if(!AGRO_LISTO){ $("#estado").textContent="Leyendo AgroControl…"; return; }   // aún no hay datos: no se dice «Todo al día»
-  const total=filas.reduce((a,f)=>a+f[4],0);
-  $("#estado").textContent=total?`Hay ${total} asuntos esperando por usted. Empiece por los de arriba.`:"Todo al día.";
-}
-async function urgente(){
-  try{
-    AGRO_ERROR=false;
-    SNAP=await ComprasApp.filasAgro({forzar:false}); const F=SNAP.filas||[], R=window.AgdReglas;
-    const totRef = R.totalesReferenciaCotizacion(F);
-    const sinCot = F.filter(r=>R.esSinCotizar(r, totRef)).length;
-    const faltaCot = F.filter(r=>R.esFaltaCompletarCotizaciones(r, totRef)).length;
-    const vencidos = R.pagosVencidosPorOC(F).cantidad_ocs;
-    const porAut = F.filter(r=>R.clasificarEtapa(r).id==="por_autorizar").length;
-    const revCampo = F.filter(r=>R.clasificarEtapa(r).id==="revision_campo").length;
-    FILAS_AC=[
-      ["rojo","alerta","Pagos vencidos o sin registrar","Órdenes con fecha de pago pasada",vencidos,"avance.html"],
-      ["rojo","cotizar","Sin ninguna cotización","Aprobados en campo sin proforma",sinCot,"cotizar.html"],
-      ["maiz","cotizar","Falta completar cotizaciones","Tienen 1 o 2 de las exigidas (2 o 3)",faltaCot,"cotizar.html"],
-      ["tierra","llave","Por autorizar","Esperan autorización",porAut,"control.html"],
-      ["verde","hoja","Revisión de campo","Pedidos nuevos de las fincas",revCampo,"avance.html"]];
-    AGRO_LISTO=true;
-    renderUrgente();
-  }catch(e){
-    AGRO_ERROR=true;
-    FILAS_AC=[];
-    renderUrgente();
-  }
-}
-if(window.AgdNube && AgdNube.escucharConversaciones){
-  AgdNube.escucharConversaciones(convs=>{
-    CONV_PENDIENTES=(convs||[]).filter(c=>c.estado==="pendiente").length;
-    renderUrgente();
-  });
-}
+let SNAP=null;
 $("#bExcel").onclick=async()=>{ const b=$("#bExcel"); b.classList.add("cargando");
   try{ if(!SNAP) SNAP=await ComprasApp.filasAgro({forzar:false}); ComprasApp.excelMatriz(SNAP.filas); marcar("excel"); }catch(e){ alert(e.message); }
   b.classList.remove("cargando"); };
@@ -285,7 +230,7 @@ async function iniciar(){
     try{ const en=window.AgdNube&&AgdNube.estado&&AgdNube.estado(); if(en&&en.error_ingreso) err($("#eLogin"),en.error_ingreso); else if(en&&en.conectado&&en.autorizado===false) err($("#eLogin"),`El correo ${en.correo} no está autorizado para Compras AgroDávila.`); }catch(e){}
     if(!window.supabase) err($("#eLogin"),"No se pudo cargar la app completa (sin conexión). Revise el internet y vuelva a abrirla."); $("#correo").focus(); return; }
   if(!ComprasApp.tieneClave() && !sessionStorage.getItem("agd_sin_wa") && !(s&&s.nube)){ ver("pClave"); $("#frase").focus(); return; }
-  ver("pMenu"); saludo(s); pintarPasos(); mostrarCorte(); urgente();
+  ver("pMenu"); saludo(s); pintarPasos(); mostrarCorte(); cargarHoy();
   if(window.AgdGuia && AgdGuia.renderizarFrescura) AgdGuia.renderizarFrescura();
 }
 $("#fLogin").addEventListener("submit",async e=>{ e.preventDefault(); err($("#eLogin"),""); const b=$("#bEntrar"); b.disabled=true; b.textContent="Entrando…";
@@ -361,6 +306,149 @@ const esIOS=/iphone|ipad|ipod/i.test(navigator.userAgent), instalada=window.matc
 if(esIOS&&!instalada) $("#instIOS").textContent="Para instalarla en el iPhone: botón Compartir de Safari → «Agregar a inicio».";
 // Clave por código QR: el enlace trae la clave en «#clave=…» (esa parte nunca viaja al servidor).
 // Se guarda en este teléfono y se borra de la barra de direcciones al instante.
+async function cargarHoy() {
+  const kChats = $("#kpiChats"), kEst = $("#kpiEstancadas"), kOc = $("#kpiOc"), kOtros = $("#kpiOtros");
+  const cont = $("#hoyBandeja");
+  const verTodo = $("#hoyVerTodo");
+  if (!cont) return;
+  const tarjetas = [];
+  let nChats = 0, nEst = 0, nSinCot = 0, nOtros = 0;
+
+  try {
+    if (window.AgdNube && AgdNube.leerPendientesChat) {
+      const chats = await AgdNube.leerPendientesChat();
+      const rojos = (chats || []).filter(c => c.color === "rojo" || c.estado === "falta_responder");
+      nChats = rojos.length;
+      rojos.slice(0, 3).forEach(c => {
+        tarjetas.push({
+          color: "rojo",
+          titulo: `Chat sin responder: ${c.chat || "Proveedor"}`,
+          desc: `${c.resumen || "Mensaje pendiente"} (${Math.round(c.dias_espera || 0)} d)`,
+          href: "bandeja.html",
+          accion: "Qué le digo"
+        });
+      });
+    }
+  } catch (e) {}
+
+  try {
+    SNAP = await ComprasApp.filasAgro({ forzar: false });
+    const F = (SNAP && SNAP.filas) || [];
+    const R = window.AgdReglas;
+    if (R) {
+      const totRef = R.totalesReferenciaCotizacion(F);
+      const hoy = R.hoyEcuador ? R.hoyEcuador() : undefined;
+      const diasEst = (R.umbrales && R.umbrales.dias_estancado) ? R.umbrales.dias_estancado : 3;
+
+      const est = F.filter(f => {
+        const av = R.avancePorLinea ? R.avancePorLinea(f, {}, totRef, hoy) : null;
+        return av && av.estancado;
+      });
+      nEst = est.length;
+      if (nEst > 0) {
+        tarjetas.push({
+          color: "naranja",
+          titulo: `${nEst} líneas estancadas (> ${diasEst} días)`,
+          desc: "Pedidos sin movimiento reciente en AgroControl.",
+          href: "avance.html",
+          accion: "Ver en 1 · Pedidos"
+        });
+      }
+
+      const sinCot = F.filter(r => R.esSinCotizar(r, totRef)).length;
+      const faltaCot = F.filter(r => R.esFaltaCompletarCotizaciones(r, totRef)).length;
+      nSinCot = sinCot + faltaCot;
+      if (sinCot > 0) {
+        tarjetas.push({
+          color: "amarillo",
+          titulo: `${sinCot} líneas sin cotización`,
+          desc: "Aprobadas en campo y listas para pedir proforma.",
+          href: "cotizar.html",
+          accion: "Ir a 2 · Cotizar"
+        });
+      }
+
+      const vencidos = R.pagosVencidosPorOC(F).cantidad_ocs || 0;
+      if (vencidos > 0) {
+        nOtros += vencidos;
+        tarjetas.push({
+          color: "rojo",
+          titulo: `${vencidos} pagos vencidos`,
+          desc: "Órdenes con fecha de pago pasada en AgroControl.",
+          href: "avance.html",
+          accion: "Revisar pagos"
+        });
+      }
+
+      const porAut = F.filter(r => R.clasificarEtapa(r).id === "por_autorizar").length;
+      if (porAut > 0) {
+        tarjetas.push({
+          color: "azul",
+          titulo: `${porAut} líneas por autorizar`,
+          desc: "Esperan autorización para emitir orden de compra.",
+          href: "control.html",
+          accion: "Ver por autorizar"
+        });
+      }
+    }
+  } catch (e) {}
+
+  try {
+    if (window.AgdNube && AgdNube.leerComparativosRecibidos) {
+      const comps = await AgdNube.leerComparativosRecibidos() || [];
+      const ahoraMs = Date.now();
+      const tieneMarca = comps.some(c => "revisado" in c || "revisado_en" in c);
+      const diasMax = tieneMarca ? 7 : 3;
+      const recientes = comps.filter(c => {
+        if (tieneMarca && (c.revisado || c.revisado_en)) return false;
+        const fechaTxt = c.creado_en || c.fecha || c.actualizado_en || "";
+        const ms = fechaTxt ? Date.parse(fechaTxt) : NaN;
+        if (isNaN(ms)) return true;
+        return (ahoraMs - ms) <= diasMax * 86400000;
+      });
+      if (recientes.length > 0) {
+        nOtros += recientes.length;
+        tarjetas.push({
+          color: "azul",
+          titulo: recientes.length === 1 ? "1 comparativo listo" : `${recientes.length} comparativos listos`,
+          desc: "Proformas recibidas listas para revisar y elegir.",
+          href: "comparativo.html",
+          accion: "Ir a 3 · Comparar"
+        });
+      }
+    }
+  } catch (e) {}
+
+  if (kChats) kChats.textContent = String(nChats);
+  if (kEst) kEst.textContent = String(nEst);
+  if (kOc) kOc.textContent = String(nSinCot);
+  if (kOtros) kOtros.textContent = String(nOtros);
+
+  const totalAsuntos = nChats + nEst + nSinCot + nOtros;
+  const estEl = $("#estado");
+  if (estEl) {
+    estEl.textContent = totalAsuntos > 0
+      ? `Hay ${totalAsuntos} asuntos esperando por usted. Empiece por los de arriba.`
+      : "Todo al día.";
+  }
+
+  if (!tarjetas.length) {
+    cont.innerHTML = `<div class="hoy-vacio">Todo al día por ahora. Puedes revisar <strong>1 · Pedidos</strong> o iniciar una <strong>2 · Cotización</strong>.</div>`;
+    if (verTodo) verTodo.classList.add("hide");
+    return;
+  }
+  if (verTodo) verTodo.classList.toggle("hide", tarjetas.length <= 6);
+  cont.innerHTML = tarjetas.slice(0, 6).map(t => `
+    <article class="hoy-tarjeta ${esc(t.color)}">
+      <div>
+        <h3>${esc(t.titulo)}</h3>
+        <p>${esc(t.desc)}</p>
+      </div>
+      <a class="hoy-accion" href="${esc(t.href)}">${esc(t.accion)}</a>
+    </article>
+  `).join("");
+}
+
 (async () => {
   const m = location.hash.match(/clave=([^&]+)/);
   if (m) {

@@ -188,35 +188,50 @@
     ]
   };
 
+  const PASOS_CICLO = {
+    "avance.html": { num: 1, nombre: "Pedidos", sig: "cotizar.html", sigNombre: "2 · Cotizar" },
+    "cotizar.html": { num: 2, nombre: "Cotizar", sig: "comparativo.html", sigNombre: "3 · Comparar y subir" },
+    "nueva.html": { num: 2, nombre: "Cotizar", sig: "comparativo.html", sigNombre: "3 · Comparar y subir" },
+    "comparativo.html": { num: 3, nombre: "Comparar y subir", sig: "sicop.html", sigNombre: "4 · Órdenes" },
+    "subir.html": { num: 3, nombre: "Comparar y subir", sig: "sicop.html", sigNombre: "4 · Órdenes" },
+    "sicop.html": { num: 4, nombre: "Órdenes", sig: "checklist.html", sigNombre: "5 · Recibir" },
+    "checklist.html": { num: 5, nombre: "Recibir", sig: "gerencia.html", sigNombre: "6 · Pagar" },
+    "gerencia.html": { num: 6, nombre: "Pagar", sig: null, sigNombre: "" }
+  };
+
   function ponerMarco() {
     if (document.querySelector(".marco")) return;
     const p = pag();
     const primarios = [
-      ["index.html", "inicio", "Inicio"],
-      ["cotizar.html", "cotizar", "Cotizar"],
-      ["subir.html", "subir", "Subir a AgroControl", "Subir"],
-      ["nueva.html", "agregar", "Nueva cotización", "Nueva"],
-      ["avance.html", "avance", "Avance"]
+      ["index.html", "inicio", "Hoy"],
+      ["avance.html", "avance", "1 · Pedidos", "Pedidos"],
+      ["cotizar.html", "cotizar", "2 · Cotizar", "Cotizar"],
+      ["comparativo.html", "comparar", "3 · Comparar y subir", "Comparar"]
+    ];
+    const cicloExtra = [
+      ["sicop.html", "checklist", "4 · Órdenes"],
+      ["checklist.html", "bandeja", "5 · Recibir"],
+      ["gerencia.html", "gerencia", "6 · Pagar"],
+      ["proveedores.html", "proveedores", "Proveedores"],
+      ["gestion.html", "foco", "Indicadores"]
     ];
     const secundarios = [
-      ["comparativo.html", "comparar", "Comparativo"],
-      ["bandeja.html", "bandeja", "Bandeja"],
-      ["gerencia.html", "gerencia", "Gerencia"],
-      ["evaluacion.html", "foco", "Evaluación de proveedores"],
-      ["sicop.html", "checklist", "OC para SICOP"],
       ["agente.html", "foco", "Agente"],
-      ["checklist.html", "checklist", "Checklist"],
-      ["control.html", "control", "Control"],
       ["whatsapp.html", "whatsapp", "WhatsApp"],
-      ["proveedores.html", "proveedores", "Proveedores"],
-      ["fincas3d.html", "fincas3d", "Fincas 3D"]
+      ["fincas3d.html", "fincas3d", "Fincas 3D"],
+      ["bandeja.html", "bandeja", "Bandeja completa"],
+      ["control.html", "control", "Control"]
     ];
-    const esSecundario = secundarios.some(([h]) => h === p) || p === "gestion.html";
+    const enCicloExtra = cicloExtra.some(([h]) => h === p);
+    const esSecundario = secundarios.some(([h]) => h === p) || enCicloExtra;
+    const itemsMas = [...cicloExtra, ...secundarios];
     const n = document.createElement("nav"); n.className = "marco"; n.setAttribute("aria-label", "Secciones de la app");
     n.innerHTML = `<a class="marca" href="index.html"><span class="sello">${ico("hoja")}</span>Compras AgroDávila</a>` +
       primarios.map(([h, i, t, c]) => `<a class="sec" href="${h}"${p === h ? ' aria-current="page"' : ""}>${ico(i)}${c ? `<span class="largo">${t}</span><span class="corto">${c}</span>` : `<span>${t}</span>`}</a>`).join("") +
-      secundarios.map(([h, i, t]) => `<a class="sec sec-extra" href="${h}"${p === h ? ' aria-current="page"' : ""}>${ico(i)}<span>${t}</span></a>`).join("") +
-      `<div class="mas-wrap"><button class="sec mas-btn" type="button" aria-expanded="false" aria-haspopup="menu"${esSecundario ? ' aria-current="page"' : ""}>${ico("mas")}<span>Más</span></button><div class="marco-mas hide" role="menu">${secundarios.map(([h, i, t]) => `<a class="mas-item" role="menuitem" href="${h}"${p === h ? ' aria-current="page"' : ""}>${ico(i)}<span>${t}</span></a>`).join("")}<button class="mas-item mas-ayuda" type="button" role="menuitem">${ico("ayuda")}<span>¿Cómo uso esto?</span></button></div></div>` +
+      cicloExtra.map(([h, i, t]) => `<a class="sec sec-extra" href="${h}"${p === h ? ' aria-current="page"' : ""}>${ico(i)}<span>${t}</span></a>`).join("") +
+      `<div class="marco-sep">Más</div>` +
+      secundarios.map(([h, i, t]) => `<a class="sec sec-extra sec-mas-desktop" href="${h}"${p === h ? ' aria-current="page"' : ""}>${ico(i)}<span>${t}</span></a>`).join("") +
+      `<div class="mas-wrap"><button class="sec mas-btn" type="button" aria-expanded="false" aria-haspopup="menu"${esSecundario ? ' aria-current="page"' : ""}>${ico("mas")}<span>Más</span></button><div class="marco-mas hide" role="menu">${itemsMas.map(([h, i, t]) => `<a class="mas-item" role="menuitem" href="${h}"${p === h ? ' aria-current="page"' : ""}>${ico(i)}<span>${t}</span></a>`).join("")}<button class="mas-item mas-ayuda" type="button" role="menuitem">${ico("ayuda")}<span>¿Cómo uso esto?</span></button></div></div>` +
       `<button class="ayuda" type="button" aria-label="Cómo uso esta pantalla">${ico("ayuda")}<span>¿Cómo uso esto?</span></button>`;
     document.body.insertBefore(n, document.body.firstChild);
     const fresc = document.createElement("aside");
@@ -224,6 +239,16 @@
     fresc.className = "frescura";
     fresc.setAttribute("aria-label", "Actualización de fuentes");
     document.body.insertBefore(fresc, n.nextSibling);
+
+    const paso = PASOS_CICLO[p];
+    if (paso) {
+      const bp = document.createElement("div");
+      bp.className = "barra-paso";
+      bp.setAttribute("aria-label", "Paso del ciclo de compras");
+      bp.innerHTML = `<span class="paso-badge">Paso ${paso.num} de 6 · ${paso.nombre}</span>` +
+        (paso.sig ? `<a class="btn-siguiente-paso" href="${paso.sig}">Siguiente: ${paso.sigNombre} →</a>` : "");
+      document.body.insertBefore(bp, fresc.nextSibling);
+    }
 
     const masBtn = n.querySelector(".mas-btn");
     const masMenu = n.querySelector(".marco-mas");
@@ -241,6 +266,30 @@
     n.querySelector(".ayuda").onclick = () => recorrido(true);
     const masAyuda = n.querySelector(".mas-ayuda");
     if (masAyuda) masAyuda.onclick = () => { cerrarMas(); recorrido(true); };
+
+    if ("serviceWorker" in navigator) {
+      const habiaControlador = !!navigator.serviceWorker.controller;
+      const mostrarAvisoSw = () => {
+        if (document.querySelector(".aviso-sw")) return;
+        const av = document.createElement("div");
+        av.className = "aviso-sw";
+        av.innerHTML = `<span>Hay una versión nueva</span><button type="button">Actualizar</button>`;
+        av.querySelector("button").onclick = () => location.reload();
+        document.body.appendChild(av);
+      };
+      navigator.serviceWorker.addEventListener("controllerchange", () => {
+        if (habiaControlador) mostrarAvisoSw();
+      });
+      navigator.serviceWorker.getRegistration().then(reg => {
+        if (!reg) return;
+        reg.addEventListener("updatefound", () => {
+          const nw = reg.installing;
+          if (nw) nw.addEventListener("statechange", () => {
+            if (nw.state === "installed" && navigator.serviceWorker.controller) mostrarAvisoSw();
+          });
+        });
+      }).catch(() => {});
+    }
   }
 
   function textoEdad(item) {
