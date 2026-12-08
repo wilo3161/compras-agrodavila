@@ -6,6 +6,7 @@
 <title>Gerencia · Compras AgroDávila</title>
 <meta name="theme-color" content="#23262B"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="iconos/icono-192.png"><link rel="apple-touch-icon" href="iconos/icono-192.png"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" crossorigin="anonymous"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" crossorigin="anonymous"></script><script src="etapas.js"></script><script src="comun.js"></script><script src="guia.js"></script><script src="firebase_config.js"></script><script src="nube.js"></script><link rel="stylesheet" href="marco.css"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js" crossorigin="anonymous"></script>
+<script src="kpis_compras.js"></script>
 <style>
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;background:var(--bg);color:var(--tx);font-family:var(--letra);font-size:15px;line-height:1.5}
@@ -37,6 +38,20 @@ main{max-width:1280px;margin:0 auto;padding:22px 18px 64px}
 .kpi-lbl{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--t2)}
 .kpi-val{font-family:var(--titulo);font-size:clamp(20px,2.4vw,26px);font-weight:700;color:var(--tx);font-variant-numeric:tabular-nums}
 .kpi-sub{font-size:12px;color:var(--t2)}
+
+/* Pestaña KPI de Compras (8 indicadores) */
+.grid-kpis-compras{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:20px}
+.kpi-c-cab{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
+.kpi-c-num{font-size:11px;font-weight:700;color:var(--t2);letter-spacing:.04em}
+.kpi-c-nom{font-size:14px;font-weight:700;color:var(--tx);line-height:1.25;margin-top:2px}
+.kpi-c-form{font-size:11.5px;color:var(--t2);line-height:1.35}
+.kpi-c-val-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px}
+.kpi-barra-wrap{margin:4px 0 2px}
+.kpi-barra{height:8px;width:100%;border-radius:999px;background:var(--bd);overflow:hidden}
+.kpi-barra-fill{height:100%;border-radius:999px;background:var(--pri);transition:width .25s ease}
+.kpi-barra-fill.alerta{background:var(--tierra)}
+.kpi-barra-meta{font-size:11px;color:var(--t2);margin-top:3px}
+.kpi-card.falta-dato{border-style:dashed;border-top-style:solid;border-top-color:var(--bd)}
 
 /* Tabs */
 .tabs-ger{display:flex;gap:8px;border-bottom:1px solid var(--bd);padding-bottom:10px;margin-bottom:20px;overflow-x:auto;scrollbar-width:none}
@@ -79,6 +94,7 @@ main{max-width:1280px;margin:0 auto;padding:22px 18px 64px}
 
 @media (max-width:980px){
   .grid-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .grid-kpis-compras{grid-template-columns:repeat(2,minmax(0,1fr))}
   .grid-ctrl{grid-template-columns:repeat(2,minmax(0,1fr))}
   .grid-charts{grid-template-columns:1fr}
   .form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -86,6 +102,7 @@ main{max-width:1280px;margin:0 auto;padding:22px 18px 64px}
 @media (max-width:640px){
   main{padding:14px 12px 72px}
   .grid-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .grid-kpis-compras{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
   .kpi-card{padding:11px 12px}
   .form-grid{grid-template-columns:1fr}
   .chart-box{height:250px}
@@ -143,6 +160,7 @@ main{max-width:1280px;margin:0 auto;padding:22px 18px 64px}
   <!-- NAVEGACIÓN INTERNA -->
   <nav id="tabsGerencia" class="tabs-ger" role="tablist" aria-label="Secciones gerenciales">
     <button class="tab-btn activo" type="button" data-tab="gasto" role="tab" aria-selected="true">Gasto por finca</button>
+    <button class="tab-btn" type="button" data-tab="kpis" role="tab" aria-selected="false">KPI de Compras</button>
     <button class="tab-btn" type="button" data-tab="mantenimiento" role="tab" aria-selected="false">Mantenimiento</button>
     <button class="tab-btn" type="button" data-tab="vehiculos" role="tab" aria-selected="false">Vehículos</button>
   </nav>
@@ -224,6 +242,11 @@ main{max-width:1280px;margin:0 auto;padding:22px 18px 64px}
         <div class="tw"><table><thead><tr><th>Proveedor</th><th class="n">Líneas</th><th class="n">Gasto $</th></tr></thead><tbody id="tbTopProvs"></tbody></table></div>
       </div>
     </div>
+  </section>
+
+  <!-- SECCIÓN 1B: KPI DE COMPRAS (8 INDICADORES) -->
+  <section id="secKpis" class="hide" role="tabpanel" aria-label="KPI de Compras">
+    <div id="gridKpisCompras" class="grid-kpis-compras"></div>
   </section>
 
   <!-- SECCIÓN 2: MANTENIMIENTO Y ACTIVOS -->
@@ -858,11 +881,109 @@ function renderTodo() {
     const chipRng = rango === "Alto" ? "azul" : (rango === "Medio" ? "maiz" : "ladrillo");
     return `<tr><td data-l="Fecha">${esc(v.fecha_actividad || "—")}</td><td data-l="Vehículo"><b>${esc(v.vehiculo || "Camioneta")}</b></td><td data-l="Ruta">${esc(v.origen || "")} → ${esc(v.destino || "")}</td><td class="n" data-l="Km rec.">${v.km_recorridos != null ? num(v.km_recorridos) : "—"}</td><td data-l="Nivel comb."><span class="chip-est ${chipRng}">${esc(rango)}</span> <span class="small muted">${esc(v.combustible_final || v.combustible_inicial || "")}</span></td><td class="n" data-l="Rend. km/tanque">${v.rendimiento_km_tanque ? num(v.rendimiento_km_tanque) + " km" : "—"}</td><td class="n" data-l="$/km">${v.costo_por_km ? "$" + Number(v.costo_por_km).toFixed(2) : "—"}</td><td data-l="Estado">${esc(v.estado || "")}</td></tr>`;
   }).join("") : '<tr><td colspan="8" class="muted">Sin recorridos registrados en este rango.</td></tr>';
+
+  renderKpisCompras(agroFilt, hoyEc, gastoInfo.recMapa);
+}
+
+function renderKpisCompras(agroFilt, hoyEc, recMapa) {
+  const cont = $("#gridKpisCompras");
+  if (!cont || !window.KpisCompras) return;
+  const k = window.KpisCompras.todos(agroFilt, { hoy: hoyEc, recPorLinea: recMapa });
+
+  const def = [
+    {
+      num: "KPI 01", grupo: "Abastecimiento", nombre: "OTIF · Entregas completas a tiempo",
+      formula: "OC completas y a tiempo / OC evaluables × 100",
+      res: k.otif, acento: "ac-azul",
+      barra: { meta: 95, dir: "gte", txtMeta: "Meta ≥ 95 %" }
+    },
+    {
+      num: "KPI 02", grupo: "Costo", nombre: "Ahorro en compras",
+      formula: "Σ (Precio prom. cotizado − elegido) × cant. autorizada",
+      res: k.ahorro, acento: "ac-azul"
+    },
+    {
+      num: "KPI 03", grupo: "Inventario", nombre: "Rotación de materia prima",
+      formula: "Consumo del período / Inventario promedio",
+      res: k.rotacionMP, acento: "ac-gris"
+    },
+    {
+      num: "KPI 04", grupo: "Cobertura", nombre: "Días de cobertura",
+      formula: "Existencias actuales / Consumo diario promedio",
+      res: k.diasCobertura, acento: "ac-gris"
+    },
+    {
+      num: "KPI 05", grupo: "Riesgo", nombre: "Concentración de proveedores (Top 5)",
+      formula: "Gasto de los 5 mayores proveedores / Gasto total × 100",
+      res: k.concentracionTop5, acento: "ac-maiz",
+      barra: { meta: 60, dir: "lte", txtMeta: "Meta ≤ 60 %" }
+    },
+    {
+      num: "KPI 06", grupo: "Servicio interno", nombre: "Cumplimiento del plan de compras",
+      formula: "Líneas con OC / Líneas aprobadas × 100",
+      res: k.cumplimientoPlan, acento: "ac-azul",
+      barra: { meta: 90, dir: "gte", txtMeta: "Meta ≥ 90 %" }
+    },
+    {
+      num: "KPI 07", grupo: "Capital de trabajo", nombre: "Ciclo de pago (DPO)",
+      formula: "Promedio ponderado por monto: pago real (≥ 5 pagos) o plazo pactado",
+      res: k.dpo, acento: "ac-grafito"
+    },
+    {
+      num: "KPI 08", grupo: "Calidad", nombre: "Reclamos a proveedores",
+      formula: "OC con reclamo / Total de OC recibidas × 100",
+      res: k.reclamos, acento: "ac-gris"
+    }
+  ];
+
+  const fmtVal = (res) => {
+    if (!res || res.estado !== "ok" || res.valor == null) return "—";
+    if (res.unidad === "USD") return fmtUsd(res.valor);
+    if (res.unidad === "%") return `${Number(res.valor).toFixed(1)} %`;
+    if (res.unidad === "días") return `${Number(res.valor).toFixed(1)} días`;
+    return String(res.valor);
+  };
+
+  cont.innerHTML = def.map(d => {
+    const r = d.res || { estado: "sin_datos", valor: null, detalle: "" };
+    const esFalta = r.estado === "falta_dato";
+    const esSin = r.estado === "sin_datos";
+    let acento = esFalta || esSin ? "ac-gris" : d.acento;
+    let barraHtml = "";
+    if (d.barra && r.estado === "ok" && r.valor != null) {
+      const pct = Math.max(0, Math.min(100, Number(r.valor)));
+      const cumple = d.barra.dir === "gte" ? r.valor >= d.barra.meta : r.valor <= d.barra.meta;
+      acento = cumple ? "ac-azul" : "ac-ladrillo";
+      barraHtml = `<div class="kpi-barra-wrap">
+        <div class="kpi-barra" role="progressbar" aria-valuenow="${pct.toFixed(1)}" aria-valuemin="0" aria-valuemax="100" aria-label="${esc(d.nombre)}">
+          <div class="kpi-barra-fill${cumple ? "" : " alerta"}" style="width:${pct.toFixed(1)}%"></div>
+        </div>
+        <div class="kpi-barra-meta">${esc(d.barra.txtMeta)} · ${cumple ? "En meta" : "Fuera de meta"}</div>
+      </div>`;
+    }
+    const chip = esFalta ? '<span class="chip-est maiz">Falta el dato</span>' : "";
+    const detTxt = esSin ? "Sin datos en el filtro" : (r.detalle || "—");
+    return `<article class="kpi-card ${acento}${esFalta ? " falta-dato" : ""}">
+      <div class="kpi-c-cab">
+        <span class="kpi-lbl">${esc(d.grupo)}</span>
+        <span class="kpi-c-num">${esc(d.num)}</span>
+      </div>
+      <div class="kpi-c-nom">${esc(d.nombre)}</div>
+      <div class="kpi-c-form">${esc(d.formula)}</div>
+      <div class="kpi-c-val-row">
+        <span class="kpi-val">${esc(fmtVal(r))}</span>
+        ${chip}
+      </div>
+      ${barraHtml}
+      <div class="kpi-sub">${esc(detTxt)}</div>
+    </article>`;
+  }).join("");
 }
 
 function cambiarTab(tab) {
   window.TAB = tab;
   $("#secGastoFinca").classList.toggle("hide", tab !== "gasto");
+  $("#secKpis").classList.toggle("hide", tab !== "kpis");
   $("#secMantenimiento").classList.toggle("hide", tab !== "mantenimiento");
   $("#secVehiculos").classList.toggle("hide", tab !== "vehiculos");
   document.querySelectorAll("#tabsGerencia .tab-btn").forEach(b => {
